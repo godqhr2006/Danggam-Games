@@ -110,6 +110,19 @@
         D.item('acorn', 205 + q * 44, 86 - q * 42, { rot: t * 8 });
       },
     },
+    {
+      dir: 'plate-bear', name: '아슬아슬! 접시 곰', line: '높이높이 쌓아서 안 쏟고 나르기.',
+      best: 'plate-bear-best', unit: '점', bg: '#ffe2bd',
+      art(D, c, t, on) {
+        D.begin(c, t);
+        c.fillStyle = '#e3b17c'; c.fillRect(0, 162, 300, 40);
+        D.stroke([[0, 162], [300, 162]], 4);
+        const w = Math.sin(t * (on ? 5 : 2)) * (on ? 0.2 : 0.09), x = 150 + Math.sin(t * (on ? 2.5 : 1)) * 12;
+        D.face(46, 140, 'pig', { size: 0.85, mood: on ? 'joy' : 'idle', t }); D.face(254, 142, 'frog', { size: 0.85, mood: on ? 'joy' : 'idle', t });
+        D.bear(x, 180, 98, { mood: on ? 'wow' : 'joy', t, tilt: w * 0.2, run: 0.6, step: t * 6 });
+        ['pancake', 'cake', 'burger', 'pudding'].forEach((food, i) => D.dish(x + Math.sin(w) * i * i * 5, 78 - i * 17, { food, hue: i, gold: i === 3 && on }, w * i * 0.4));
+      },
+    },
   ];
 
   // 지워진 게임들. 로고를 5번 누르면 나온다. 칸 모양은 GAMES와 같다
