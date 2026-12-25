@@ -368,16 +368,20 @@
       bomb: c => { c.translate(54, 62); c.scale(1.5, 1.5); Draw.bomb(0, 0, 0); },
     };
     document.querySelectorAll('#help canvas').forEach(cv => sketch(cv, PICS[cv.dataset.pic]));
+    // 게임 중이면 하던 판으로, 끝난 뒤면 결과로 돌아간다
+    $('helpOk').textContent = mode === 'paused' ? '계속하기' : mode === 'over' ? '돌아가기' : '시작!';
     show('help');
     $('helpOk').focus();
   }
   const seen = () => { try { return !!localStorage.getItem(SEEN); } catch (e) { return false; } };
 
   $('startBtn').onclick = () => seen() ? start() : help();
-  $('helpBtn').onclick = help;
+  $('helpBtn').onclick = $('pauseHelp').onclick = $('resultHelp').onclick = help;
   $('helpOk').onclick = () => {
     try { localStorage.setItem(SEEN, '1'); } catch (e) { /* 저장 불가 환경 */ }
-    start();
+    if (mode === 'paused') resume();
+    else if (mode === 'over') { show('result'); $('again').focus(); }
+    else start();
   };
   $('again').onclick = $('restart').onclick = start;
   $('resume').onclick = resume;
