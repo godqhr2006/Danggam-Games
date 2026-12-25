@@ -38,6 +38,10 @@
           D.piece({ type: 'cat', kind }, x + tilt * 60, y, 76, { mood: on ? 'joy' : 'idle' }));
       },
     },
+  ];
+
+  // 지워진 게임들. 로고를 5번 누르면 나온다. 칸 모양은 GAMES와 같다
+  const GONE = [
     {
       dir: 'puppy-snack', name: '시치미 뚝! 강아지', line: '주인이 안 볼 때만 몰래 냠냠.',
       best: 'puppy-snack-best', unit: '점', bg: '#d5e6fb',
@@ -51,7 +55,7 @@
   ];
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const list = document.getElementById('games');
+  const attic = document.getElementById('attic');
 
   function make(tag, parent, cls, str) {
     const el = parent.appendChild(document.createElement(tag));
@@ -60,8 +64,8 @@
     return el;
   }
 
-  const cards = GAMES.map(game => {
-    const link = make('a', make('li', list));
+  const addCard = listId => game => {
+    const link = make('a', make('li', document.getElementById(listId)));
     link.href = game.dir + '/index.html';
     const canvas = make('canvas', link);
     canvas.setAttribute('aria-hidden', 'true');
@@ -72,7 +76,8 @@
     const best = make('span', info, 'best');
     best.hidden = true;
     return { game, link, canvas, best, draw: null, seen: true, on: false };
-  });
+  };
+  const cards = [...GAMES.map(addCard('games')), ...GONE.map(addCard('gone'))];
 
   // 게임마다 window.Draw를 덮어쓰므로, 차례로 읽으면서 바로 챙겨 둔다
   (async () => {
@@ -90,8 +95,9 @@
 
   // 그림 하나가 잘못돼도 나머지 카드와 링크는 살아 있게 한다
   function paint(card, t) {
-    if (!card.draw) return;
-    const { canvas } = card, dpr = Math.min(2, window.devicePixelRatio || 1);
+    const { canvas } = card;
+    if (!card.draw || !canvas.clientWidth) return; // 숨은 목록은 그리지 않는다
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     const c = canvas.getContext('2d'), scale = w / 300;
@@ -121,6 +127,19 @@
     }));
     cards.forEach(card => watch.observe(card.canvas));
   }
+
+  // 이스터에그: 로고를 잇달아 5번 누르면 지워진 게임들이 나오고, 또 5번 누르면 숨는다
+  let taps = 0, tapAt = 0;
+  document.getElementById('logo').addEventListener('click', e => {
+    taps = e.timeStamp - tapAt < 1200 ? taps + 1 : 1;
+    tapAt = e.timeStamp;
+    if (taps < 5) return;
+    taps = 0;
+    attic.hidden = !attic.hidden;
+    if (attic.hidden) return;
+    if (calm) cards.forEach(card => paint(card, 0.3));
+    attic.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
+  });
 
   // 게임을 하고 뒤로 돌아왔을 때도 새 기록이 보이게 한다
   window.addEventListener('pageshow', () => cards.forEach(({ game, best }) => {
