@@ -65,6 +65,22 @@
         for (const s of [1, -1]) D.food(f, { planes: [{ l, s }], open: true, dx: -s * gap });
       },
     },
+    {
+      dir: 'monkey-swing', name: '대롱대롱 원숭이', line: '아기들을 꼬리에 줄줄이 매달고 휙!',
+      best: 'monkey-swing-best', unit: '점', bg: '#c9eef7',
+      art(D, c, t, on) {
+        D.begin(c, t);
+        const a = Math.sin(t * (on ? 3.4 : 1.7)) * (on ? 0.5 : 0.28), x = 140 + Math.sin(a) * 74, y = -24 + Math.cos(a) * 74, mood = on ? 'joy' : 'happy';
+        [30, 270].forEach(q => D.oval(q, 214, 110, 80, '#b4e2c4', 0));
+        D.vine(140, -24, x, y, 74, { held: true, t });
+        const lag = i => Math.sin(t * (on ? 3.4 : 1.7) - i * 0.45) * (on ? 0.6 : 0.34);
+        let bx = x + 6, by = y + 62;
+        const P = [0, 1, 2, 3].map(i => { bx += Math.sin(-lag(i)) * 20 + 12; by += Math.cos(lag(i)) * 13 + 2; return [bx, by, i]; });
+        P.reverse().forEach(([px, py, i]) => D.baby(px, py, i, { mood, t: t + i, rot: -0.7, size: 1.1 }));
+        D.monkey(x, y, { rot: -a * 0.8, mood, t, wave: on ? 1 : 0.4, size: 1.2 });
+        D.balloonBaby(48, 112, 2, t); D.banana(252, 62, t, 1.3);
+      },
+    },
   ];
 
   // 지워진 게임들. 로고를 5번 누르면 나온다. 칸 모양은 GAMES와 같다
