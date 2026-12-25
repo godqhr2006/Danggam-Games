@@ -166,6 +166,17 @@
         D.hamster(x, y, 24 + n * 4, { mood: n > 3 ? 'fat' : on ? 'yum' : 'fly', t, rot: (q - 0.5) * 0.6, look: 0.6 });
       },
     },
+    {
+      dir: 'octo-drum', name: '둥둥! 문어 드럼', line: '박자에 맞춰 둥둥! 친구들을 불러요.',
+      best: 'octo-drum-best', unit: '점', bg: '#a5dff2',
+      art(D, c, t, on) {
+        D.begin(c, t);
+        const b = t * (on ? 3.6 : 1.4), k = b % 1, side = Math.floor(b) % 2, q = Math.pow(1 - k, 3), arm = side ? [0, q] : [q, 0];
+        D.fish(56, 20 + (side ? k : (k + 1) / 2) * 60, 'L', 1, 44); D.fish(244, 20 + (side ? (k + 1) / 2 : k) * 60, 'R', -1, 44);
+        D.octopus(150, 110, { size: 0.95, mood: on ? 'joy' : 'idle', t, bob: q, arm, reach: 84 });
+        D.drum(68, 122, 'L', arm[0]); D.drum(232, 122, 'R', arm[1]);
+      },
+    },
   ];
 
   // 지워진 게임들. 로고를 5번 누르면 나온다. 칸 모양은 GAMES와 같다
