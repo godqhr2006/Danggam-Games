@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>말랑이 vs 왕푸딩</title>
+<meta name="claude:search" content="말랑이 vs 왕푸딩은 거대한 푸딩 왕의 눈으로 보면서 맞은편의 작은 찹쌀떡 용사를 조종하는 귀여운 손그림 결투 게임입니다. 구르기, 찌르기, 방패로 싸우며 키보드와 터치를 지원합니다.">
+<link rel="icon" href="data:,">
+<style>
+  :root { --ink: #5b3a32; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; overflow: hidden; touch-action: none; }
+  body { font-family: "Jua", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color: var(--ink); background: #ffe7b8; }
+  canvas#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  button { font: inherit; font-weight: 800; color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 18px 14px 20px 15px; box-shadow: 0 5px 0 var(--ink); cursor: pointer; }
+  button:active, button.down { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+
+  .hud { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; gap: 10px; align-items: flex-start; }
+  .card { flex: 1; min-width: 0; max-width: 340px; background: #fffdf8; border: 3px solid var(--ink); border-radius: 16px 12px 18px 13px; padding: 6px 10px; font-size: 14px; font-weight: 800; }
+  .card.boss { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+  .card.boss > div { flex: 1; min-width: 0; }
+  #bossFace { width: 44px; height: 44px; flex: none; }
+  #bossFace.squish { animation: squish .35s ease-out; }
+  @keyframes squish { 20% { transform: scale(1.6, .6) rotate(-10deg); } 55% { transform: scale(.8, 1.3) rotate(8deg); } }
+  .bar { height: 12px; margin-top: 4px; border: 2.5px solid var(--ink); border-radius: 8px; background: #f1e3d6; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 100%; }
+  #hp { background: #ff8fa3; } #sp { background: #8fd9a8; }
+  #boss { background: #ffc93c; margin-left: auto; }
+  .bar.cells { position: relative; height: 16px; }
+  .bar.cells::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 20 - 2px), var(--ink) calc(100% / 20 - 2px) calc(100% / 20)); opacity: .55; }
+  .tools { display: flex; flex-direction: column; gap: 8px; }
+  .tools button { width: 40px; height: 40px; font-size: 17px; }
+
+  .pad { position: fixed; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 8px; padding: 0 8px; }
+  .pad button { flex: 1; max-width: 130px; height: 64px; font-size: 17px; touch-action: none; }
+  @media (pointer: coarse) { .pad button { height: 74px; } }
+
+  .screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(91, 58, 50, .25); }
+  .panel { width: min(420px, 100%); max-height: 100%; overflow: auto; text-align: center; background: #fffdf8; border: 4px solid var(--ink); border-radius: 28px 22px 30px 24px; padding: 22px 20px 26px; box-shadow: 0 8px 0 rgba(91, 58, 50, .35); }
+  h1 { font-size: 28px; line-height: 1.3; }
+  .panel .big { margin-top: 16px; font-size: 20px; padding: 10px 34px; background: #ffd1dc; }
+  .panel p { margin-top: 12px; font-size: 16px; line-height: 1.6; word-break: keep-all; }
+  #resultArt { width: 150px; height: 120px; }
+</style>
+</head>
+<body>
+  <canvas id="stage" aria-label="왕푸딩의 눈에 보이는 말랑이"></canvas>
+
+  <div class="hud" id="hud" hidden>
+    <div class="card">
+      말랑이
+      <div class="bar" title="체력"><i id="hp"></i></div>
+      <div class="bar" title="기력"><i id="sp"></i></div>
+    </div>
+    <div class="card boss">
+      <div>왕푸딩<div class="bar cells"><i id="boss"></i></div></div>
+      <canvas id="bossFace" width="96" height="96"></canvas>
+    </div>
+    <div class="tools">
+      <button id="pauseBtn" aria-label="일시정지">⏸</button>
+      <button id="muteBtn" aria-label="음소거">🔊</button>
+    </div>
+  </div>
+
+  <div class="pad" id="pad" hidden>
+    <button data-cmd="left">◀</button>
+    <button data-cmd="thrust">찌르기</button>
+    <button data-cmd="guard">방패</button>
+    <button data-cmd="right">▶</button>
+  </div>
+
+  <div class="screen" id="notes">
+    <div class="panel">
+      <h1>패치노트 v0.1.1</h1>
+      <p>화면 흔들림을 줄였어요.</p>
+      <p><b>v0.1.0</b><br>찌르면 왕푸딩의 시야가 푸딩처럼 출렁여요.<br>화나면 캐러멜이 흘러내려요.</p>
+      <p><b>v0.0.2</b><br>위에서 찍는 공격이 조금 느려졌어요.<br>방패로 막으면 체력이 닳지 않아요.<br>방패의 기력 소모가 늘었어요.<br>방패 버그를 고쳤어요.</p>
+      <p><b>v0.0.1</b><br>공격 모션 중에도 방어를 시작할 수 있어요.</p>
+      <button class="big" id="notesOk">확인</button>
+    </div>
+  </div>
+
+  <div class="screen" id="title" hidden>
+    <div class="panel">
+      <h1>말랑이 vs 왕푸딩</h1>
+      <button class="big" id="startBtn">시작</button>
+    </div>
+  </div>
+
+  <div class="screen" id="pause" hidden>
+    <div class="panel">
+      <h1>일시정지</h1>
+      <button class="big" id="resume">계속하기</button><br>
+      <button class="big" id="restart">처음부터</button>
+    </div>
+  </div>
+
+  <div class="screen" id="result" hidden>
+    <div class="panel">
+      <canvas id="resultArt" width="200" height="160"></canvas>
+      <h1 id="resultTitle"></h1>
+      <button class="big" id="again">다시 하기</button>
+    </div>
+  </div>
+
+  <script src="js/logic.js"></script>
+  <script src="js/draw.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
