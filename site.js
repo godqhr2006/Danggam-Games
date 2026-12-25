@@ -137,6 +137,21 @@
         D.parcel(150 + b * 6, 34, { color: 2, shape: 2, mark: 2 }, { size: 0.72, rot: b * 0.14 });
       },
     },
+    {
+      dir: 'flower-walk', name: '총총! 꽃길 산책', line: '모든 칸을 한 번씩만 밟아 꽃피우기.',
+      best: 'flower-walk-best', unit: '점', bg: '#c3e59a',
+      art(D, c, t, on) {
+        D.begin(c, t);
+        const path = [[0, 1], [0, 0], [1, 0], [2, 0], [2, 1], [3, 1], [3, 0], [4, 0], [4, 1]], at = ([x, y]) => [46 + x * 52, 72 + y * 52];
+        const n = on ? Math.floor(t * 7) % 14 : 6, k = Math.min(n, path.length - 1);
+        path.forEach((p, i) => { const [x, y] = at(p); D.plot(x, y, 52, i <= k); if (i > k) D.sprout(x, y, 52); });
+        D.bush(...at([1, 1]), 52, 5);
+        D.stroke(path.slice(0, k + 1).concat([path[k]]).map(at), 9, 'rgba(255,253,240,.85)');
+        path.slice(0, k).forEach((p, i) => D.flower(...at(p), 52, i, 1, t));
+        const [x, y] = at(path[k]);
+        D.dog(x, y - 4, { size: 0.82, t, mood: on ? 'joy' : 'idle', hop: on ? Math.abs(Math.sin(t * 11)) * 9 : 0 });
+      },
+    },
   ];
 
   // 지워진 게임들. 로고를 5번 누르면 나온다. 칸 모양은 GAMES와 같다
