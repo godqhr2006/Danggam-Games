@@ -81,6 +81,19 @@
         D.balloonBaby(48, 112, 2, t); D.banana(252, 62, t, 1.3);
       },
     },
+    {
+      dir: 'train-home', name: '칙칙폭폭! 집에 가자', line: '갈림길을 철컥! 모두 제집으로.',
+      best: 'train-home-best', unit: '점', bg: '#cdeaa9',
+      art(D, c, t, on) {
+        D.begin(c, t);
+        const go = (t * (on ? 90 : 38)) % 420 - 60;
+        D.rails([{ pts: [[-20, 150], [320, 150]], ties: 14 }]);
+        D.house(62, 78, 'frog', { size: 1.15, mood: on ? 'joy' : 'idle', hop: on ? Math.abs(Math.sin(t * 8)) * 8 : 0, t });
+        D.house(150, 72, 'chick', { size: 1.15, mood: on ? 'joy' : 'idle', hop: on ? Math.abs(Math.sin(t * 8 + 1)) * 8 : 0, t });
+        D.house(238, 78, 'penguin', { size: 1.15, mood: on ? 'joy' : 'idle', hop: on ? Math.abs(Math.sin(t * 8 + 2)) * 8 : 0, t });
+        ['rabbit', 'pig', 'bear'].forEach((k, i) => D.car((go + 420 - i * 62) % 420 - 60, 148, 0, k, { mood: on ? 'joy' : 'idle', t: t + i, size: 1.12 }));
+      },
+    },
   ];
 
   // 지워진 게임들. 로고를 5번 누르면 나온다. 칸 모양은 GAMES와 같다
