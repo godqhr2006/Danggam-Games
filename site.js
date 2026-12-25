@@ -38,6 +38,19 @@
           D.piece({ type: 'cat', kind }, x + tilt * 60, y, 76, { mood: on ? 'joy' : 'idle' }));
       },
     },
+    {
+      dir: 'chick-rescue', name: '병아리 소방대', line: '이불로 통통 튕겨서 둥지까지!',
+      best: 'chick-rescue-best', unit: '점', bg: '#cfeaf8',
+      art(D, c, t, on) {
+        D.begin(c, t);
+        D.oval(150, 236, 260, 72, '#a9d67f', 4);
+        const beat = t * (on ? 1.5 : 0.8), k = beat % 1, up = 4 * k * (1 - k);
+        D.blanket(150, 146, 66, { dip: Math.max(0, 0.18 - Math.min(k, 1 - k)) * 70, mood: on ? 'joy' : 'idle', t });
+        D.chick(150, 118 - up * 72, { mood: on || k < 0.5 ? 'joy' : 'fall', size: 1.35, flap: Math.sin(t * 24) });
+        D.chick(48, 62 + Math.sin(t * 2) * 5, { kind: 'fluff', mood: on ? 'joy' : 'idle', size: 1.1, rot: -0.15, flap: Math.sin(t * 12) });
+        D.chick(252, 66 + Math.sin(t * 2 + 2) * 5, { kind: 'heavy', mood: on ? 'joy' : 'idle', rot: 0.12, flap: Math.sin(t * 20) });
+      },
+    },
   ];
 
   // 지워진 게임들. 로고를 5번 누르면 나온다. 칸 모양은 GAMES와 같다
