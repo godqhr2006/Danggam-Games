@@ -471,17 +471,19 @@
       if (state === 'knob') Draw.knob(56, 62, 32, false);
       else Draw.cell({ col: 0, row: 0, state }, 56, 56, 112, { gas: true, progress: 0.4, gold: state === 'done', squash: 0 });
     });
-    $('helpOk').textContent = mode === 'paused' ? '계속하기' : '장사 시작!'; // 게임 중이면 하던 판으로 돌아간다
+    $('helpOk').textContent = mode === 'paused' ? '계속하기' : mode === 'over' ? '돌아가기' : '장사 시작!'; // 게임 중이면 하던 판으로, 끝난 뒤면 결과로 돌아간다
     show('help');
     $('helpOk').focus();
   }
   const seen = () => { try { return !!localStorage.getItem(SEEN); } catch (e) { return false; } };
 
   $('startBtn').onclick = () => seen() ? start() : help();
-  $('helpBtn').onclick = $('pauseHelp').onclick = help;
+  $('helpBtn').onclick = $('pauseHelp').onclick = $('resultHelp').onclick = help;
   $('helpOk').onclick = () => {
     try { localStorage.setItem(SEEN, '1'); } catch (e) { /* 저장 불가 환경 */ }
-    if (mode === 'paused') resume(); else start();
+    if (mode === 'paused') resume();
+    else if (mode === 'over') { show('result'); $('again').focus(); }
+    else start();
   };
   $('again').onclick = $('restart').onclick = start;
   $('resume').onclick = resume;
