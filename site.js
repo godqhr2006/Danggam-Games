@@ -1,0 +1,135 @@
+// 메인 사이트. 새 게임은 GAMES에 한 칸만 추가하면 카드가 생긴다.
+(function () {
+  'use strict';
+
+  // dir: 폴더, best: 최고 기록 localStorage 키(없으면 생략), unit: 기록 단위
+  // art(D, c, t, on): 300 × 190 그림. D는 그 게임 js/draw.js의 Draw, on은 카드를 가리키는 중
+  const GAMES = [
+    {
+      dir: 'takoyaki', name: '뒤집어! 타코야끼', line: '타기 전에 뒤집고, 반짝일 때 꺼내요.',
+      best: 'takoyaki-best', unit: '원', bg: '#ffd9a0',
+      art(D, c, t, on) {
+        D.begin(c, t);
+        D.customer(150, 78, 44, 0, 1, { mood: on ? 'joy' : 'want', chomp: 0 });
+        D.box(-10, 142, 320, 70, 4, '#e8705a', 4);
+        [60, 105, 150, 195, 240].forEach((x, i) =>
+          D.ball(x, 146 - (on ? Math.abs(Math.sin(t * 7 + i)) * 12 : 0), 20, i % 2 === 0, true, i + 2));
+      },
+    },
+    {
+      dir: 'mochi-duel', name: '말랑이 vs 왕푸딩', line: '구르고, 막고, 이쑤시개로 콕!',
+      bg: '#ffe7b8',
+      art(D, c, t, on) {
+        D.begin(c, t);
+        D.bossFace(c, 226, 84 + Math.sin(t * 3) * 3, 66, on ? 'angry' : 'smug');
+        D.hero(104, 176, 0.56, { action: 'idle', t: 0, dir: 1, mood: 'determined', time: on ? t * 3 : t });
+      },
+    },
+    {
+      dir: 'cat-box', name: '기울여! 냥이 상자', line: '상자를 기울여 같은 냥이 셋을 붙여요.',
+      best: 'cat-box-best', unit: '점', bg: '#cdeedd',
+      art(D, c, t, on, scale) {
+        D.begin(c, t, scale);
+        const tilt = Math.sin(t * (on ? 5 : 1.6)) * (on ? 0.12 : 0.05);
+        c.translate(150, 104);
+        c.rotate(tilt);
+        D.roundBox(-126, -72, 252, 148, 14, '#f8dfb5', 6);
+        [[0, -78, 30], [1, 0, 30], [2, 78, 30], [3, -40, -34], [4, 40, -34]].forEach(([kind, x, y]) =>
+          D.piece({ type: 'cat', kind }, x + tilt * 60, y, 76, { mood: on ? 'joy' : 'idle' }));
+      },
+    },
+    {
+      dir: 'puppy-snack', name: '시치미 뚝! 강아지', line: '주인이 안 볼 때만 몰래 냠냠.',
+      best: 'puppy-snack-best', unit: '점', bg: '#d5e6fb',
+      art(D, c, t, on) {
+        D.begin(c, t);
+        c.scale(0.92, 0.92);
+        c.translate(-37, -343);
+        D.dog({ mood: on ? 'eat' : 'innocent', puff: on ? 0.5 : 0, squash: 0, chew: t * 16 });
+      },
+    },
+  ];
+
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const list = document.getElementById('games');
+
+  function make(tag, parent, cls, str) {
+    const el = parent.appendChild(document.createElement(tag));
+    if (cls) el.className = cls;
+    if (str) el.textContent = str;
+    return el;
+  }
+
+  const cards = GAMES.map(game => {
+    const link = make('a', make('li', list));
+    link.href = game.dir + '/index.html';
+    const canvas = make('canvas', link);
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.style.background = game.bg;
+    const info = make('div', link, 'info');
+    make('h2', info, '', game.name);
+    make('p', info, '', game.line);
+    const best = make('span', info, 'best');
+    best.hidden = true;
+    return { game, link, canvas, best, draw: null, seen: true, on: false };
+  });
+
+  // 게임마다 window.Draw를 덮어쓰므로, 차례로 읽으면서 바로 챙겨 둔다
+  (async () => {
+    for (const card of cards) {
+      await new Promise(done => {
+        const s = document.createElement('script');
+        s.src = card.game.dir + '/js/draw.js';
+        s.onload = () => { card.draw = window.Draw; done(); };
+        s.onerror = done;
+        document.body.appendChild(s);
+      });
+      if (calm) paint(card, 0.3);
+    }
+  })();
+
+  // 그림 하나가 잘못돼도 나머지 카드와 링크는 살아 있게 한다
+  function paint(card, t) {
+    if (!card.draw) return;
+    const { canvas } = card, dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    const c = canvas.getContext('2d'), scale = w / 300;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, w, h);
+    c.setTransform(scale, 0, 0, scale, 0, 0);
+    c.lineCap = c.lineJoin = 'round';
+    c.save();
+    try { card.game.art(card.draw, c, t, card.on, scale); } catch (e) { console.error(card.game.dir, e); card.draw = null; }
+    c.restore();
+  }
+
+  function frame(ms) {
+    cards.forEach(card => { if (card.seen) paint(card, ms / 1000); });
+    requestAnimationFrame(frame);
+  }
+
+  cards.forEach(card => {
+    const set = on => () => { card.on = on; if (calm) paint(card, 0.3); };
+    ['pointerenter', 'focus'].forEach(type => card.link.addEventListener(type, set(true)));
+    ['pointerleave', 'pointercancel', 'blur'].forEach(type => card.link.addEventListener(type, set(false)));
+  });
+
+  if ('IntersectionObserver' in window) {
+    const watch = new IntersectionObserver(entries => entries.forEach(e => {
+      cards.find(card => card.canvas === e.target).seen = e.isIntersecting;
+    }));
+    cards.forEach(card => watch.observe(card.canvas));
+  }
+
+  // 게임을 하고 뒤로 돌아왔을 때도 새 기록이 보이게 한다
+  window.addEventListener('pageshow', () => cards.forEach(({ game, best }) => {
+    let v = 0;
+    try { v = game.best ? +localStorage.getItem(game.best) || 0 : 0; } catch (e) { /* 저장 불가 환경 */ }
+    best.hidden = !v;
+    if (v) best.textContent = '최고 ' + v.toLocaleString('ko-KR') + game.unit;
+  }));
+
+  if (calm) window.addEventListener('resize', () => cards.forEach(card => paint(card, 0.3)));
+  else requestAnimationFrame(frame);
+})();
