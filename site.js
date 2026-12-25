@@ -244,6 +244,17 @@
         [0, 1].forEach(i => D.animal('raccoon', 214 + i * 50 + x, 160, { dir: -1, lean: 0.35, down, t }));
       },
     },
+    {
+      dir: 'penguin-huddle', name: '오들오들! 펭귄 허들', line: '추운 펭귄을 안쪽으로 옮겨 줘요.',
+      best: 'penguin-huddle-best', unit: '점', bg: '#c9dcf2',
+      art(D, c, t, on) {
+        D.begin(c, t);
+        D.oval(168, 104, 134, 80, '#eef6fd', 4, 1);
+        [[136, 52], [204, 52], [102, 100], [170, 100], [238, 100], [136, 148], [204, 148]].forEach(([x, y], i) => D.penguin(x, y, { id: i, warm: i === 2 ? 0.2 : i % 3 ? 0.9 : 0.6, baby: i === 3 }, { t: on ? t : 0.3 }));
+        if (on) D.snow(-10, -10, 310, 200, Math.PI, 1, t);
+        c.save(); c.translate(8, -234); D.cloud(Math.PI, false, 1, t); c.restore();
+      },
+    },
   ];
 
   // 지워진 게임들. 로고를 5번 누르면 나온다. 칸 모양은 GAMES와 같다
