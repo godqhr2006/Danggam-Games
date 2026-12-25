@@ -94,6 +94,22 @@
         ['rabbit', 'pig', 'bear'].forEach((k, i) => D.car((go + 420 - i * 62) % 420 - 60, 148, 0, k, { mood: on ? 'joy' : 'idle', t: t + i, size: 1.12 }));
       },
     },
+    {
+      dir: 'snail-shield', name: '빙글! 달팽이 방패', line: '날아온 도토리를 되돌려 주자!',
+      best: 'snail-shield-best', unit: '점', bg: '#d6edc0',
+      art(D, c, t, on) {
+        D.begin(c, t);
+        D.oval(150, 128, 92, 76, '#e6c69e', 4);
+        const k = (t * (on ? 1.5 : 0.7)) % 2, out = k > 1, q = out ? k - 1 : 1 - k, a = -0.62;
+        D.snail(150, 128, { mood: on ? 'joy' : 'idle', look: a, t, size: 1.2 });
+        D.shield(150, 126, a, 0.6, 60, { bang: out ? Math.max(0, 1 - q * 5) : 0, t });
+        D.foe(256, 48, 'squirrel', { mood: out && q > 0.7 ? 'dizzy' : 'idle', t, look: -1 });
+        D.bush(256, 48, t, 1);
+        D.foe(44, 62, 'monkey', { mood: on ? 'wow' : 'idle', t: t + 2, look: 1 });
+        D.bush(44, 62, t + 1, 1);
+        D.item('acorn', 205 + q * 44, 86 - q * 42, { rot: t * 8 });
+      },
+    },
   ];
 
   // 지워진 게임들. 로고를 5번 누르면 나온다. 칸 모양은 GAMES와 같다
