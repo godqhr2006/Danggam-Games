@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>뒤집어! 타코야끼</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --ink: #5b3a32; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; overflow: hidden; touch-action: none; overscroll-behavior: none; }
+  body { font-family: "Jua", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color: var(--ink); background: #ffe7b8; }
+  canvas#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  button { font: inherit; font-weight: 800; color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 18px 14px 20px 15px; box-shadow: 0 5px 0 var(--ink); cursor: pointer; }
+  button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+
+  .hud { position: fixed; top: max(8px, env(safe-area-inset-top)); left: 8px; right: 8px; display: flex; gap: 8px; align-items: center; pointer-events: none; }
+  .card { background: #fffdf8; border: 3px solid var(--ink); border-radius: 16px 12px 18px 13px; padding: 6px 10px; font-size: 18px; font-weight: 900; white-space: nowrap; }
+  #moneyCard { margin-left: auto; padding: 3px 10px 5px; font-size: 16px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+  #lv { color: #e8602f; }
+  #money { display: inline-block; }
+  #goal { font-size: 11px; opacity: .6; }
+  .goal { height: 7px; border: 2px solid var(--ink); border-radius: 5px; background: #f1e3d6; overflow: hidden; }
+  .goal i { display: block; height: 100%; width: 0; background: #ffc93c; }
+  .hud button { width: 40px; height: 40px; font-size: 17px; pointer-events: auto; }
+  #hearts.hit { animation: hit .4s ease-out; }
+  @keyframes hit { 30% { transform: scale(1.35) rotate(-7deg); } 65% { transform: scale(.9) rotate(5deg); } }
+
+  .screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(91, 58, 50, .25); }
+  .panel { width: min(400px, 100%); max-height: 100%; overflow: auto; text-align: center; background: #fffdf8; border: 4px solid var(--ink); border-radius: 28px 22px 30px 24px; padding: 22px 20px 26px; box-shadow: 0 8px 0 rgba(91, 58, 50, .35); }
+  h1 { font-size: 30px; line-height: 1.3; word-break: keep-all; }
+  .panel .big { margin-top: 18px; font-size: 20px; padding: 10px 34px; background: #ffd1dc; }
+  .panel p { margin-top: 12px; font-size: 16px; line-height: 1.6; word-break: keep-all; }
+  .logo { font-size: 64px; line-height: 1.2; }
+  .panel .small { margin-top: 14px; font-size: 14px; padding: 6px 16px; }
+  .how { list-style: none; margin-top: 8px; text-align: left; font-size: 15px; font-weight: 800; line-height: 1.4; word-break: keep-all; }
+  .how li { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+  .how canvas { width: 56px; height: 56px; flex: none; }
+  #money.bump { animation: bump .2s ease-out; }
+  @keyframes bump { 40% { transform: scale(1.18); background: #fff0a8; } }
+</style>
+</head>
+<body>
+  <canvas id="stage" aria-label="타코야끼 철판"></canvas>
+
+  <div class="hud" id="hud" hidden>
+    <div class="card" id="hearts" aria-label="하트"></div>
+    <div class="card" id="moneyCard">
+      <div><b id="lv">Lv.1</b> <span id="money">0원</span> <small id="goal"></small></div>
+      <div class="goal"><i id="goalBar"></i></div>
+    </div>
+    <button id="pauseBtn" aria-label="일시정지">⏸</button>
+    <button id="muteBtn" aria-label="음소거">🔊</button>
+  </div>
+
+  <div class="screen" id="notes">
+    <div class="panel">
+      <h1>패치노트 v0.0.8</h1>
+      <p>먹방 손님이 생겼어요.<br>노릇한 것만 받는 까다로운 손님이 생겼어요.</p>
+      <p><b>v0.0.7</b><br>끝없이 어려워져요.<br>단체 주문이 훨씬 커지고 제한 시간이 생겼어요.<br>못 채우면 하트가 줄어요.</p>
+      <p><b>v0.0.6</b><br>시간이 아니라 번 돈으로 레벨이 올라요.<br>레벨 1~5, 오를수록 점점 빨라져요.<br>후반에 타는 속도를 늦췄어요.</p>
+      <p><b>v0.0.5</b><br>판이 커지면 단체손님이 와요.<br>주문을 다 채우면 팁이 쏟아져요.</p>
+      <p><b>v0.0.4</b><br>처음 할 때 방법을 알려줘요.<br>손님이 돈을 내면 매출이 올라요.</p>
+      <p><b>v0.0.3</b><br>손님이 걸어와서 타코야끼를 달라고 졸라요.<br>받으면 냠냠 먹고 가요.<br>소리가 끊기면 다시 나오게 했어요.</p>
+      <p><b>v0.0.2</b><br>처음부터 조금 더 바빠졌어요.</p>
+      <p><b>v0.0.1</b><br>타코야끼 가게를 열었어요.</p>
+      <button class="big" id="notesOk">확인</button>
+    </div>
+  </div>
+
+  <div class="screen" id="title" hidden>
+    <div class="panel">
+      <div class="logo">🐙</div>
+      <h1>뒤집어!<br>타코야끼</h1>
+      <button class="big" id="startBtn">시작</button><br>
+      <button class="small" id="helpBtn">하는 법</button>
+    </div>
+  </div>
+
+  <div class="screen" id="help" hidden>
+    <div class="panel">
+      <h1>하는 법</h1>
+      <p>돈을 벌수록 레벨이 올라요.<br>단체 주문을 못 채우면 하트가 줄어요!<br>선글라스 손님은 노릇한 것만,<br>먹방 손님은 안 가고 계속 시켜요.</p>
+      <ul class="how">
+        <li><canvas width="112" height="112" data-state="raw"></canvas>빈 칸을 누르거나 문지르면 반죽!</li>
+        <li><canvas width="112" height="112" data-state="flip"></canvas>들썩거리면 한 번 더, 뒤집기!</li>
+        <li><canvas width="112" height="112" data-state="done"></canvas>반짝일 때 꺼내면 더 비싸게!</li>
+        <li><canvas width="112" height="112" data-state="burnt"></canvas>타면 하트가 줄어요. 눌러서 치우기</li>
+        <li><canvas width="112" height="112" data-state="knob"></canvas>불이 꺼지면 손잡이를 꾹!</li>
+      </ul>
+      <button class="big" id="helpOk">장사 시작!</button>
+    </div>
+  </div>
+
+  <div class="screen" id="pause" hidden>
+    <div class="panel">
+      <h1>일시정지</h1>
+      <button class="big" id="resume">계속하기</button><br>
+      <button class="big" id="restart">처음부터</button>
+    </div>
+  </div>
+
+  <div class="screen" id="result" hidden>
+    <div class="panel">
+      <h1 id="resultMoney"></h1>
+      <p id="resultLv"></p>
+      <p id="resultBest"></p>
+      <button class="big" id="again">다시 하기</button>
+    </div>
+  </div>
+
+  <script src="js/logic.js"></script>
+  <script src="js/draw.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
