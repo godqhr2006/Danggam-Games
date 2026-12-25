@@ -194,9 +194,55 @@
     { skin: '#ffe2c9', hair: '#c9793d', shirt: '#f4a3b5' }, { skin: '#eebb94', hair: '#8a5a9a', shirt: '#f2c35b' },
   ];
 
+  const HAIRS = ['#6b4536', '#2f2a35', '#c9793d', '#8a5a9a', '#e0b04a', '#b8b0b8'];
+  const SHIRTS = ['#8fc7e8', '#a9d98a', '#f4a3b5', '#f2c35b', '#b9a6e8', '#ff9a76', '#8fd8c8'];
+  const HATS = ['#ff7a6b', '#5fb0d8', '#ffd23f', '#7cc47c'];
+
+  // 0~3은 기본 손님. 그 뒤는 머리 모양·모자·안경·옷 색을 섞는다
+  function lookOf(n) {
+    if (n < 4) return Object.assign({ style: 'round' }, LOOKS[n]);
+    return {
+      skin: LOOKS[n % 4].skin, hair: HAIRS[(n * 5 + 1) % 6], shirt: SHIRTS[(n * 3) % 7],
+      style: ['round', 'bun', 'twin', 'spiky', 'bob'][n % 5],
+      hat: [null, null, 'cap', 'beanie', 'ribbon', null][Math.floor(n / 4) % 6], hatColor: HATS[(n * 3 + 1) % 4],
+      glasses: n % 7 === 3,
+    };
+  }
+
+  // 얼굴 뒤에 깔리는 머리
+  function hairBack(r, c, seed) {
+    if (c.style === 'twin') for (const side of [-1, 1]) oval(side * r * 1.08, r * 0.2, r * 0.34, r * 0.46, c.hair, 3.5, seed + side);
+    if (c.style === 'bun') oval(0, -r * 1.02, r * 0.36, r * 0.3, c.hair, 3.5, seed + 3);
+    if (c.style === 'bob') box(-r * 1.14, -r * 0.3, r * 2.28, r * 1.1, r * 0.35, c.hair, 3.5);
+    if (c.style === 'spiky' && !c.hat) // 모자와 겹치면 동물 귀처럼 보인다
+      for (const k of [-0.36, 0, 0.36]) {
+        ctx.beginPath();
+        ctx.moveTo((k - 0.24) * r, -r * 0.95);
+        ctx.lineTo(k * r * 1.3, -r * (k ? 1.4 : 1.55));
+        ctx.lineTo((k + 0.24) * r, -r * 0.95);
+        ctx.closePath();
+        paint(c.hair, 3);
+      }
+  }
+
+  // 모자와 리본. 말풍선을 가리지 않게 머리 높이 안에서
+  function hat(r, c) {
+    if (c.hat === 'cap') {
+      box(-r * 0.78, -r * 1.2, r * 1.56, r * 0.6, r * 0.28, c.hatColor, 3.5);
+      box(-r * 0.2, -r * 0.74, r * 1.34, r * 0.2, r * 0.09, c.hatColor, 3);
+    } else if (c.hat === 'beanie') {
+      box(-r * 0.86, -r * 1.2, r * 1.72, r * 0.62, r * 0.3, c.hatColor, 3.5);
+      box(-r * 0.92, -r * 0.78, r * 1.84, r * 0.24, r * 0.1, '#fffdf8', 3);
+      oval(0, -r * 1.22, r * 0.18, r * 0.16, '#fffdf8', 3);
+    } else if (c.hat === 'ribbon') {
+      for (const side of [-1, 1]) oval(r * 0.55 + side * r * 0.24, -r * 0.88, r * 0.24, r * 0.17, c.hatColor, 3);
+      oval(r * 0.55, -r * 0.88, r * 0.12, r * 0.12, '#fffdf8', 2.5);
+    }
+  }
+
   // 손님 몸통+얼굴. (x, y)는 머리 중심. mood: happy | flat | angry | want | eat | joy
   function customer(x, y, r, look, seed, o) {
-    const c = LOOKS[look];
+    const c = lookOf(look);
     const angry = o.mood === 'angry';
     const sq = o.chomp > 0 ? Math.sin(o.chomp * 24) * 0.12 : 0;
     // 몸통 (아래쪽은 가판대에 가려진다)
@@ -204,6 +250,7 @@
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(1 + sq, 1 - sq);
+    hairBack(r, c, seed);
     oval(0, -r * 0.12, r * 1.08, r * 1.05, c.hair, 3.5, seed);
     oval(0, r * 0.08, r * (o.chomp > 0 ? 1 : 0.9), r * 0.86, angry ? '#ff9c8a' : c.skin, 3.5, seed + 1);
     const ey = r * 0.02;
@@ -222,6 +269,11 @@
       else oval(0, r * 0.4, r * 0.24, r * 0.18, '#a8404a', 2.5);
       for (const dx of [-0.58, 0.58]) oval(dx * r, r * 0.32, r * 0.17, r * 0.11, 'rgba(255,110,130,.6)', 0);
     } else face(0, r * 0.08, r, o.mood);
+    if (c.glasses && !o.noGlasses) { // 동그란 안경
+      for (const dx of [-0.34, 0.34]) oval(dx * r, ey, r * 0.27, r * 0.25, 'rgba(255,255,255,.18)', 2.5);
+      stroke([[-r * 0.08, ey - r * 0.04], [r * 0.08, ey - r * 0.04]], r * 0.07);
+    }
+    hat(r, c);
     ctx.restore();
     // 손: 조를 때는 번갈아 흔든다
     for (const side of [-1, 1]) {
@@ -299,7 +351,7 @@
     ctx.closePath();
     paint('#fffdf8', 3);
     oval(x, y + r * 1.12, r * 0.14, r * 0.14, '#ff6b6b', 0);
-    if (round > 0) text(round + '접시!', x - r * 2, y - r * 0.2, r * 0.75, '#ffd23f');
+    if (round > 0) text(round + '접시!', Math.max(36, x - r * 2), y - r * 0.2, r * 0.75, '#ffd23f');
   }
 
   function patience(x, y, w, k) {

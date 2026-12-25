@@ -135,9 +135,9 @@
       ctx.clip();
       if (a.q.party) // 셋이 몰려온다
         for (const side of [-1, 1])
-          Draw.customer(a.x + shiver + side * r * 2.3, y + r * 0.2, r * 0.85, (a.q.look + side + 4) % 4, a.q.id + side * 3, { mood, chomp: a.chomp });
+          Draw.customer(a.x + shiver + side * r * 2.3, y + r * 0.2, r * 0.85, (a.q.look + side * 9 + Logic.CFG.looks) % Logic.CFG.looks, a.q.id + side * 3, { mood, chomp: a.chomp });
       const size = a.q.party ? r * 1.1 : a.q.muk ? r * 1.2 : r;
-      Draw.customer(a.x + shiver, y, size, a.q.look, a.q.id, { mood, chomp: a.chomp });
+      Draw.customer(a.x + shiver, y, size, a.q.look, a.q.id, { mood, chomp: a.chomp, noGlasses: a.q.picky });
       if (a.q.picky) Draw.shades(a.x + shiver, y + r * 0.1, r);
       if (a.q.muk) Draw.bib(a.x + shiver, y, size, a.q.round);
       ctx.restore();

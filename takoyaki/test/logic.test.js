@@ -10,11 +10,13 @@ const seeded = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 function quiet() {
   const g = L.createGame(seeded(1));
   g.quiet = true;
-  g.nextParty = 1e9;
-  g.nextMuk = 1e9;
+  g.nextSpecial = 1e9;
   g.nextCustomer = 1e9;
   return g;
 }
+
+// 다음 특별 손님을 지금 kind로
+const call = (g, kind) => { g.next = kind; g.nextSpecial = 0; };
 
 /* ---------- 봇 ---------- */
 // 사람처럼: interval마다 가장 급한 칸 하나를 처리
@@ -94,7 +96,7 @@ test('천천히 긁으면 대량 주문은 시간이 모자란다', () => {
   const g = quiet();
   g.money = L.CFG.levels[4].goal;
   run(g, DT);
-  g.nextParty = 0;
+  call(g, 'party');
   const bot = scrub(0.25);
   for (let t = 0; t < 40; t += DT) { g.grace = 1; run(g, DT); bot(g); } // 타는 건 빼고 시간만 본다
   assert.ok(g.events.some(e => e.type === 'partygone'));
@@ -220,17 +222,22 @@ function withParty() {
   const g = quiet();
   g.money = L.CFG.levels[L.CFG.partyLv - 1].goal;
   run(g, DT);
-  g.nextParty = 0;
+  call(g, 'party');
   run(g, DT);
   g.money = 0;
   return g;
 }
 
 test('단체손님은 레벨 3부터 오고, 주문은 레벨마다 끝없이 커진다', () => {
-  const small = quiet();
-  small.nextParty = 0;
-  run(small, 1);
-  assert.strictEqual(L.party(small), null);
+  for (let seed = 1; seed <= 40; seed++) { // 레벨 3 전의 주머니에는 단체손님이 없다
+    const small = L.createGame(seeded(seed * 31));
+    small.money = L.CFG.levels[1].goal;
+    for (let t = 0; t < 90 && small.lv < 3; t += DT) {
+      small.money = L.CFG.levels[1].goal; small.hearts = 3;
+      L.update(small, DT);
+      assert.strictEqual(L.party(small), null);
+    }
+  }
   assert.strictEqual(L.party(withParty()).want, 30);
   assert.strictEqual(L.levelAt(5).party, 100);
   for (let lv = 5; lv < 15; lv++) {
@@ -246,7 +253,7 @@ test('단체손님 주문을 다 채우면 큰 팁', () => {
   L.touch(g, 0, 0);
   assert.strictEqual(g.money, L.CFG.price + want * L.CFG.partyTip);
   assert.strictEqual(L.party(g), null);
-  assert.ok(g.nextParty > g.time + L.CFG.partyEvery - 1);
+  assert.ok(g.nextSpecial >= g.time + L.CFG.specialEvery - 0.1 && g.nextSpecial < 1e8);
 });
 
 test('단체손님을 못 채우면 하트가 닳고, 기다리던 손님의 인내심은 멈춘다', () => {
@@ -277,7 +284,7 @@ test('단체손님이 있는 동안은 늦게 탄다', () => {
   };
   const plain = withParty();
   plain.queue.shift();
-  plain.nextParty = 1e9;
+  plain.nextSpecial = 1e9;
   assert.ok(burnAfter(withParty()) > burnAfter(plain) * 1.1);
 });
 
@@ -306,9 +313,8 @@ function withMuk() {
   const g = quiet();
   g.money = L.CFG.levels[1].goal;
   run(g, DT);
-  g.nextMuk = 0;
+  call(g, 'muk');
   run(g, DT);
-  g.nextMuk = 1e9;
   g.money = 0;
   return g;
 }
@@ -343,7 +349,62 @@ test('먹방은 초반에 놓치면 하트가 닳고, 세 번 채운 뒤에는 �
 test('먹방 손님과 단체손님은 같이 오지 않는다', () => {
   const g = withMuk();
   g.lv = L.CFG.partyLv;
-  g.nextParty = 0;
+  call(g, 'party');
   run(g, 1);
   assert.strictEqual(L.party(g), null);
+});
+
+// 레벨 3까지 오른 채로 두고 등장만 기록한다
+function arrivals(seed, lv, sec) {
+  const g = L.createGame(seeded(seed)), out = [];
+  g.money = L.CFG.levels[lv - 1].goal;
+  for (let t = 0; t < sec; t += DT) {
+    g.money = L.CFG.levels[lv - 1].goal;
+    g.hearts = 3;
+    L.update(g, DT);
+    for (const e of g.events) if (e.type === 'arrive') out.push({ t: g.time, q: e.who, kind: e.who.party ? 'party' : e.who.muk ? 'muk' : e.who.picky ? 'picky' : 'plain' });
+    g.events.length = 0;
+    assert.ok(!(L.party(g) && L.muk(g)));
+    assert.ok(g.queue.length <= L.CFG.maxQueue + 1);
+  }
+  return out;
+}
+const seeds = Array.from({ length: 30 }, (_, i) => (i + 1) * 7919);
+
+test('먹방과 단체 중 무엇이 먼저일지는 판마다 다르다', () => {
+  // 실제처럼 레벨 1 → 2에서 20초 → 3
+  const firstBig = seed => {
+    const g = L.createGame(seeded(seed));
+    for (let t = 0; t < 120; t += DT) {
+      g.money = L.CFG.levels[t < 10 ? 0 : t < 30 ? 1 : 2].goal;
+      g.hearts = 3;
+      L.update(g, DT);
+      const e = g.events.find(e => e.type === 'arrive' && (e.who.party || e.who.muk));
+      if (e) return e.who.party ? 'party' : 'muk';
+      g.events.length = 0;
+    }
+  };
+  const kinds = seeds.map(firstBig);
+  for (const kind of ['party', 'muk']) assert.ok(kinds.filter(k => k === kind).length >= 6, kinds.join());
+});
+
+test('손님이 몰려오는 때와 뜸한 때가 있다', () => {
+  const gaps = [];
+  for (const s of seeds.slice(0, 10)) {
+    const list = arrivals(s, 1, 120);
+    for (let i = 1; i < list.length; i++) gaps.push(list[i].t - list[i - 1].t);
+  }
+  assert.ok(gaps.some(x => x < 1.2), '몰림');
+  assert.ok(gaps.some(x => x > 8), '한가함');
+});
+
+test('줄에 선 손님끼리는 생김새가 겹치지 않는다', () => {
+  for (const s of seeds.slice(0, 10)) {
+    const g = L.createGame(seeded(s));
+    for (let t = 0; t < 60; t += DT) {
+      g.hearts = 3;
+      L.update(g, DT);
+      assert.strictEqual(new Set(g.queue.map(q => q.look)).size, g.queue.length);
+    }
+  }
 });
