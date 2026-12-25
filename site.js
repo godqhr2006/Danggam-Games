@@ -177,6 +177,21 @@
         D.drum(68, 122, 'L', arm[0]); D.drum(232, 122, 'R', arm[1]);
       },
     },
+    {
+      dir: 'acorn-guard', name: '살금살금! 도토리 도둑', line: '친구를 합쳐서 도토리를 지켜요.',
+      best: 'acorn-guard-best', unit: '점', bg: '#b9dc9a',
+      art(D, c, t, on) {
+        D.begin(c, t);
+        D.stroke([[-20, 142], [320, 142]], 58); D.stroke([[-20, 142], [320, 142]], 50, '#efd9a8');
+        D.friend(66, 72, { kind: 'squirrel', tier: 2, look: 1 }, { t, act: on ? t * 2 % 0.7 : 9 });
+        D.friend(150, 72, { kind: 'owl', tier: 4, look: 1 }, { t });
+        D.friend(234, 72, { kind: 'hedgehog', tier: 1, look: -1 }, { t });
+        const x = on ? t * 90 % 380 - 40 : 78;
+        D.thief({ kind: 'raccoon', x, y: 138, r: 20, id: 1, loot: 1, hp: 1, max: 1, slow: 0, hit: 0, dir: 1 }, t);
+        D.thief({ kind: 'weasel', x: x + 74, y: 142, r: 17, id: 2, loot: 0, hp: 1, max: 1, slow: 0, hit: 0, dir: 1 }, t);
+        for (let i = 0; i < 6; i++) D.pic('acorn', 262 + [-18, 0, 18, -9, 9, 0][i], 156 - [0, 0, 0, 16, 16, 32][i], 0.72);
+      },
+    },
   ];
 
   // 지워진 게임들. 로고를 5번 누르면 나온다. 칸 모양은 GAMES와 같다
