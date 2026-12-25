@@ -418,16 +418,17 @@
       Draw.begin(c, 0.1);
       PICS[cv.dataset.pic]();
     });
+    $('helpOk').textContent = mode === 'paused' ? '계속하기' : '결투 시작!'; // 게임 중이면 하던 판으로 돌아간다
     show('help');
     $('helpOk').focus();
   }
   const seen = () => { try { return !!localStorage.getItem(SEEN); } catch (e) { return false; } };
 
   $('startBtn').onclick = () => seen() ? start() : help();
-  $('helpBtn').onclick = help;
+  $('helpBtn').onclick = $('pauseHelp').onclick = help;
   $('helpOk').onclick = () => {
     try { localStorage.setItem(SEEN, '1'); } catch (e) { /* 저장 불가 환경 */ }
-    start();
+    if (mode === 'paused') resume(); else start();
   };
   $('again').onclick = $('restart').onclick = start;
   $('resume').onclick = resume;
