@@ -138,6 +138,7 @@
         spray(200, 580, 12, ['#fff', '#8fd9a8', '#fff27a'], 260);
         break;
       case 'twitch': hop = 1; popup('?!', 278, 108, '#fff27a', 40); break;
+      case 'whip': hop = 0.6; popup('홱!', 278, 108, '#ff8a95', 40); break;
       case 'caught':
         freeze = 0.18; shake = 6; flash = 0.35; hop = 1; buzz(120);
         popup('딱 걸렸다!', 200, 330, '#ff8a95', 40);

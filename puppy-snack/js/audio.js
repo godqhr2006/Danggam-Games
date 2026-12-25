@@ -64,6 +64,7 @@
     plate: () => [1047, 1319, 1568].forEach((f, i) => tone(f, 0.12, { type: 'square', vol: 0.06, delay: i * 0.05 })),
     turn: huh, feint: huh,
     twitch: () => { tone(880, 0.07, { type: 'square', vol: 0.1 }); tone(1175, 0.12, { type: 'square', vol: 0.1, delay: 0.08 }); },
+    whip: () => tone(700, 0.12, { to: 1500, type: 'square', vol: 0.1 }),
     caught: () => { noise(0.2, { freq: 900, vol: 0.7 }); tone(700, 0.4, { to: 110, type: 'sawtooth', vol: 0.2 }); },
     late: () => [392, 311, 233].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.25, delay: i * 0.12 })),
     heal: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.2, { vol: 0.16, delay: 0.25 + i * 0.07 })),

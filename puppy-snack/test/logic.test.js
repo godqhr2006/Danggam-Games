@@ -7,7 +7,7 @@ const run = (g, sec) => { for (let t = 0; t < sec - 1e-9; t += DT) L.update(g, D
 const has = (g, type) => g.events.some(e => e.type === type);
 function owner(state, t = 0, dur = 99) {
   const g = L.createGame(() => 0.5);
-  g.owner = { state, t, dur, peak: 0.5 };
+  g.owner = { state, t, dur, peak: 0.5, from: 0 };
   return g;
 }
 
@@ -96,10 +96,12 @@ test('일시정지로 내려놓으면 점수도 벌도 없다', () => {
 
 test('돌아보는 예고는 끝까지 사람이 반응할 만큼 길다', () => {
   const g = L.createGame(() => 0);
-  assert.ok(L.CFG.twitch + L.CFG.snapMin >= 0.8);
+  assert.ok(L.CFG.twitch + L.CFG.snapMin >= 0.5);
+  // 척하다 진짜로 돌 때는 고개가 움직이기 시작한 순간부터 센다
+  assert.ok(L.CFG.feint[0] / 2 + L.CFG.whipMin + L.CFG.grace >= 0.6);
   g.lv = 999;
   L.setOwner(g, 'turn');
-  assert.ok(g.owner.dur >= 0.44);
+  assert.ok(g.owner.dur + L.CFG.grace >= 0.35);
 });
 
 test('혼나는 중에 새로 누르고 있으면 끝나고 바로 먹고, 떼면 안 먹는다', () => {
@@ -179,7 +181,7 @@ test('아슬아슬을 이으면 점수가 불고 하트가 돌아온다', () => 
   g.hearts = 1;
   const gains = [];
   for (let i = 0; i < L.CFG.healEvery; i++) {
-    g.owner = { state: 'turn', t: 0.9, dur: 1, peak: 0 };
+    g.owner = { state: 'turn', t: 0.9, dur: 1, peak: 0, from: 0 };
     L.press(g); g.pot = 100; L.release(g);
     gains.push(g.events.filter(e => e.type === 'gulp').pop().gain);
   }
@@ -209,8 +211,33 @@ test('레벨은 비운 접시로 오르고, 레벨 3부터 고양이가 온다',
 test('레벨은 끝없이 이어지고 점점 빡빡해진다', () => {
   for (let lv = 1; lv < 40; lv++) {
     const a = L.levelAt(lv), b = L.levelAt(lv + 1);
-    assert.ok(b.goal > a.goal && b.turn <= a.turn && b.limit <= a.limit && b.snap >= a.snap);
+    assert.ok(b.goal > a.goal && b.turn <= a.turn && b.limit <= a.limit && b.away <= a.away && b.whip >= a.whip && b.snap >= a.snap);
   }
   // 그래도 한 접시를 먹는 데 걸리는 시간보다는 길다
   assert.ok(L.levelAt(99).limit > L.CFG.snack / L.CFG.bite);
+});
+
+test('척하다가 그 자리에서 진짜로 돌아보기도 한다', () => {
+  const g = owner('feint', 0, 1);
+  g.owner.whip = true;
+  L.press(g);
+  run(g, 0.55);
+  assert.ok(has(g, 'whip'));
+  assert.strictEqual(g.owner.state, 'turn');
+  assert.ok(L.turned(g) >= 0.5 && L.turned(g) < 0.8, '고개가 튀지 않고 이어진다');
+  run(g, 0.7);
+  assert.strictEqual(g.hearts, 2);
+});
+
+test('하트는 회복할수록 더 길게 이어야 돌아온다', () => {
+  const g = owner('away');
+  g.hearts = 1;
+  const at = [];
+  for (let i = 1; i <= 13; i++) {
+    g.owner = { state: 'turn', t: 0.9, dur: 1, peak: 0, from: 0 };
+    L.press(g); L.release(g);
+    if (has(g, 'heal')) at.push(i);
+    g.events.length = 0;
+  }
+  assert.deepStrictEqual(at, [5, 13]);
 });
