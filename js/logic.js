@@ -30,6 +30,13 @@
     partyTip: 500,                                   // 팁 = 주문 개수 × partyTip
     // 제한 시간 = lead + 판 채우는 횟수 × (익는 시간 + handle) × margin
     partyLead: 3, partyHandle: 2, partyMargin: 1.2,
+    // 먹방 손님: 안 가고 조금씩 계속 시킨다. 채울수록 팁이 커진다
+    mukLv: 2, mukFirst: 6, mukEvery: 40, mukSpread: 15,
+    mukStart: 3, mukRounds: 8, mukSafe: 3,           // 첫 주문 개수, 최대 횟수, 이만큼 채운 뒤에는 놓쳐도 벌 없음
+    mukBase: 4.5, mukPer: 0.55, mukTip: 1000,           // 제한 시간, 팁 = 몇 번째 × mukTip
+    mukOthers: 0.4,                                  // 먹방 중 다른 손님의 인내심이 주는 속도
+    // 까다로운 손님: 노릇한 것만 받는다
+    pickyLv: 2, pickyChance: 0.22, pickyPatience: 1.3,
     partyEase: 0.95,                                 // 단체손님이 있는 동안 타기까지 여유(최소)
   };
 
@@ -60,7 +67,7 @@
       queue: [], nextCustomer: 0.6, ids: 0,
       tray: [],
       gas: true, nextGas: Infinity,
-      nextParty: Infinity,
+      nextParty: Infinity, nextMuk: Infinity,
       chain: 0, lastOut: -9,
     };
     grow(g);
@@ -77,6 +84,7 @@
     while (g.money >= levelAt(g.lv + 1).goal) {
       g.lv++;
       if (g.lv === CFG.partyLv) g.nextParty = g.time + CFG.partyFirst;
+      if (g.lv === CFG.mukLv) g.nextMuk = g.time + CFG.mukFirst;
       if (g.lv === CFG.gasLv) g.nextGas = g.time + CFG.gasFirst;
       emit(g, 'level', { lv: g.lv });
     }
@@ -138,32 +146,73 @@
     }
   }
 
-  // 맨 앞 손님에게. 손님이 없으면 false
+  // 받아 주는 손님 중 맨 앞에게. 까다로운 손님은 노릇한 것만 받는다. 아무도 없으면 false
   function deliver(g, ball, from) {
-    const who = g.queue[0];
+    const i = g.queue.findIndex(q => !q.picky || ball.gold);
+    g.queue.slice(0, i < 0 ? g.queue.length : i).forEach(q => emit(g, 'snub', { id: q.id }));
+    const who = g.queue[i];
     if (!who) return false;
     who.got++;
-    if (ball.gold && !who.party) who.patience = Math.min(who.max, who.patience + CFG.goldCheer);
     g.served++;
     g.money += ball.value;
+    if (ball.gold && !who.party && !who.muk) who.patience = Math.min(who.max, who.patience + CFG.goldCheer);
     emit(g, 'serve', { id: who.id, value: ball.value, gold: ball.gold, col: from ? from.col : -1, row: from ? from.row : -1 });
-    if (who.got >= who.want) {
-      g.queue.shift();
-      const tip = who.party ? who.want * CFG.partyTip : 0;
-      g.money += tip;
-      if (who.party) endParty(g);
-      emit(g, 'happy', { id: who.id, tip });
-    }
+    if (who.got < who.want) return true;
+    if (who.muk) { nextRound(g, who); return true; }
+    g.queue.splice(i, 1);
+    const tip = who.party ? who.want * CFG.partyTip : 0;
+    g.money += tip;
+    if (who.party) endParty(g);
+    emit(g, 'happy', { id: who.id, tip });
     return true;
+  }
+
+  // 접시에 있는 것 중 받아 줄 손님이 있는 것만 내보낸다
+  function flushTray(g) {
+    g.tray = g.tray.filter(ball => !deliver(g, ball));
+  }
+
+  const muk = g => g.queue.length && g.queue[0].muk ? g.queue[0] : null;
+  const mukTime = (g, want) => (CFG.mukBase + want * CFG.mukPer) * Math.min(1, 1.3 / level(g).speed);
+
+  function order(g, who, want) {
+    who.want = want;
+    who.got = 0;
+    who.patience = who.max = mukTime(g, want);
+  }
+
+  function nextRound(g, who) {
+    who.round++;
+    const tip = who.round * CFG.mukTip;
+    g.money += tip;
+    emit(g, 'bite', { id: who.id, tip, round: who.round });
+    if (who.round < CFG.mukRounds) return order(g, who, CFG.mukStart + who.round);
+    g.queue.shift();
+    endMuk(g);
+    emit(g, 'happy', { id: who.id, tip: 0 });
+  }
+
+  function endMuk(g) {
+    g.nextMuk = g.time + CFG.mukEvery + g.rng() * CFG.mukSpread;
+  }
+
+  function inviteMuk(g) {
+    const who = { id: ++g.ids, muk: true, round: 0, look: Math.floor(g.rng() * 4) };
+    order(g, who, CFG.mukStart);
+    g.queue.unshift(who);
+    emit(g, 'arrive', { id: who.id, who });
+    flushTray(g);
   }
 
   function arrive(g) {
     const top = level(g).want;
     const want = 2 + Math.floor(g.rng() * (top - 1));
-    const patience = level(g).patience + want * level(g).perBall;
-    g.queue.push({ id: ++g.ids, want, got: 0, patience, max: patience, look: Math.floor(g.rng() * 4) });
+    const picky = g.lv >= CFG.pickyLv && !g.queue.some(q => q.picky) && g.rng() < CFG.pickyChance;
+    const count = picky ? Math.min(want, 4) : want;
+    const patience = (level(g).patience + count * level(g).perBall) * (picky ? CFG.pickyPatience : 1);
+    g.queue.push({ id: ++g.ids, picky, want: count, got: 0, patience, max: patience, look: Math.floor(g.rng() * 4) });
     emit(g, 'arrive', { id: g.ids, who: g.queue[g.queue.length - 1] });
-    while (g.tray.length && g.queue.length) deliver(g, g.tray.shift());
+    flushTray(g);
   }
 
   // 판을 몇 번 채워야 하는지 세서 빠듯하게 준다
@@ -178,7 +227,7 @@
     const who = { id: ++g.ids, party: true, want, got: 0, patience, max: patience, look: Math.floor(g.rng() * 4) };
     g.queue.unshift(who);
     emit(g, 'arrive', { id: who.id, who });
-    while (g.tray.length && party(g)) deliver(g, g.tray.shift());
+    flushTray(g);
   }
 
   function endParty(g) {
@@ -220,7 +269,8 @@
     });
 
     // 손님. 단체손님이 있는 동안에는 새 손님이 없고, 먼저 온 손님은 밖에서 기다려 준다
-    if (!party(g) && g.lv >= CFG.partyLv && g.time >= g.nextParty) inviteParty(g);
+    if (!party(g) && !muk(g) && g.lv >= CFG.partyLv && g.time >= g.nextParty) inviteParty(g);
+    else if (!party(g) && !muk(g) && g.lv >= CFG.mukLv && g.time >= g.nextMuk) inviteMuk(g);
     const big = party(g);
     if (!big) g.nextCustomer -= dt;
     if (!g.queue.length) g.nextCustomer = Math.min(g.nextCustomer, 1.5);
@@ -228,10 +278,21 @@
       arrive(g);
       g.nextCustomer = level(g).spawn;
     }
-    g.queue.forEach(q => { if (!big || q === big) q.patience -= dt; });
+    const eater = muk(g);
+    g.queue.forEach(q => {
+      if (big && q !== big) return;
+      q.patience -= eater && q !== eater ? dt * CFG.mukOthers : dt;
+    });
     g.queue = g.queue.filter((q, index) => {
       if (q.patience > 0) return true;
       if (q.party) { endParty(g); emit(g, 'partygone', { id: q.id }); hurt(g, 'party'); return false; }
+      if (q.muk) {
+        endMuk(g);
+        const full = q.round >= CFG.mukSafe;
+        emit(g, full ? 'full' : 'angry', { id: q.id });
+        if (!full) hurt(g, 'muk');
+        return false;
+      }
       emit(g, 'angry', { id: q.id, index });
       hurt(g, 'angry');
       return false;
@@ -260,7 +321,7 @@
     });
   }
 
-  const Logic = { CFG, createGame, update, touch, stroke, cellsAlong, relight, cellAt, isGold, speed, party, level, levelAt, partyTime };
+  const Logic = { CFG, createGame, update, touch, stroke, cellsAlong, relight, cellAt, isGold, speed, party, muk, level, levelAt, partyTime };
   if (typeof module !== 'undefined' && module.exports) module.exports = Logic;
   else root.Logic = Logic;
 })(typeof window !== 'undefined' ? window : this);

@@ -11,6 +11,7 @@ function quiet() {
   const g = L.createGame(seeded(1));
   g.quiet = true;
   g.nextParty = 1e9;
+  g.nextMuk = 1e9;
   g.nextCustomer = 1e9;
   return g;
 }
@@ -278,4 +279,71 @@ test('단체손님이 있는 동안은 늦게 탄다', () => {
   plain.queue.shift();
   plain.nextParty = 1e9;
   assert.ok(burnAfter(withParty()) > burnAfter(plain) * 1.1);
+});
+
+const guest = extra => Object.assign({ id: 50, want: 3, got: 0, patience: 20, max: 20, look: 0 }, extra);
+const done = (g, col, t) => { Object.assign(L.cellAt(g, col, 0), { state: 'done', t, cool: 0 }); L.touch(g, col, 0); };
+
+test('까다로운 손님은 노릇한 것만 받고, 나머지는 뒷사람에게 간다', () => {
+  const g = quiet();
+  g.queue.push(guest({ id: 1, picky: true }), guest({ id: 2 }));
+  done(g, 0, 0);
+  assert.deepStrictEqual(g.queue.map(q => q.got), [0, 1]);
+  done(g, 1, L.CFG.goldFrom + 0.1);
+  assert.deepStrictEqual(g.queue.map(q => q.got), [1, 1]);
+});
+
+test('까다로운 손님만 있으면 덜 노릇한 건 접시에 남는다', () => {
+  const g = quiet();
+  g.queue.push(guest({ picky: true }));
+  done(g, 0, 0);
+  assert.strictEqual(g.tray.length, 1);
+  assert.strictEqual(g.queue[0].got, 0);
+});
+
+// 레벨 2에서 먹방 손님이 막 온 상태
+function withMuk() {
+  const g = quiet();
+  g.money = L.CFG.levels[1].goal;
+  run(g, DT);
+  g.nextMuk = 0;
+  run(g, DT);
+  g.nextMuk = 1e9;
+  g.money = 0;
+  return g;
+}
+const feed = g => {
+  const eater = L.muk(g);
+  eater.got = eater.want - 1;
+  done(g, 0, 0);
+};
+
+test('먹방 손님은 안 가고 점점 더 시키며, 팁도 커진다', () => {
+  const g = withMuk(), eater = L.muk(g);
+  assert.strictEqual(eater.want, L.CFG.mukStart);
+  feed(g);
+  assert.strictEqual(L.muk(g), eater);
+  assert.strictEqual(eater.want, L.CFG.mukStart + 1);
+  assert.strictEqual(g.money, L.CFG.price + L.CFG.mukTip);
+  feed(g);
+  assert.strictEqual(g.money, L.CFG.price * 2 + L.CFG.mukTip * 3 + L.CFG.chainBonus * (g.chain - 1));
+});
+
+test('먹방은 초반에 놓치면 하트가 닳고, 세 번 채운 뒤에는 안 닳는다', () => {
+  for (const [rounds, hearts] of [[0, 2], [3, 3]]) {
+    const g = withMuk();
+    for (let i = 0; i < rounds; i++) { run(g, 0.5); feed(g); }
+    L.muk(g).patience = 0.01;
+    run(g, 0.05);
+    assert.strictEqual(L.muk(g), null);
+    assert.strictEqual(g.hearts, hearts, `${rounds}번`);
+  }
+});
+
+test('먹방 손님과 단체손님은 같이 오지 않는다', () => {
+  const g = withMuk();
+  g.lv = L.CFG.partyLv;
+  g.nextParty = 0;
+  run(g, 1);
+  assert.strictEqual(L.party(g), null);
 });

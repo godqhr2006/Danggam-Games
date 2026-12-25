@@ -136,16 +136,19 @@
       if (a.q.party) // 셋이 몰려온다
         for (const side of [-1, 1])
           Draw.customer(a.x + shiver + side * r * 2.3, y + r * 0.2, r * 0.85, (a.q.look + side + 4) % 4, a.q.id + side * 3, { mood, chomp: a.chomp });
-      Draw.customer(a.x + shiver, y, a.q.party ? r * 1.1 : r, a.q.look, a.q.id, { mood, chomp: a.chomp });
+      const size = a.q.party ? r * 1.1 : a.q.muk ? r * 1.2 : r;
+      Draw.customer(a.x + shiver, y, size, a.q.look, a.q.id, { mood, chomp: a.chomp });
+      if (a.q.picky) Draw.shades(a.x + shiver, y + r * 0.1, r);
+      if (a.q.muk) Draw.bib(a.x + shiver, y, size, a.q.round);
       ctx.restore();
       const left = a.q.want - a.q.got + a.pending;
       if (a.state !== 'angry' && left > 0) {
         if (a.q.party) Draw.partyBubble(a.x, y - r * 1.35, left, a.q.want * Logic.CFG.partyTip);
-        else Draw.bubble(a.x, y - r * 1.28, left, front, k < 0.25);
+        else Draw.bubble(a.x, y - size * 1.28, left, front, k < 0.25, a.q.picky);
       }
       if (a.state === 'wait' && a.x < W) {
         Draw.patience(a.x, counter + 8, r * (a.q.party ? 7 : 2.2), k);
-        if (a.q.party) Draw.text(Math.ceil(Math.max(0, a.q.patience)) + '초', a.x, counter + 14, 22, k < 0.25 ? '#ff8a95' : '#fff');
+        if (a.q.party || a.q.muk) Draw.text(Math.ceil(Math.max(0, a.q.patience)) + '초', a.x, counter + 14, 22, k < 0.25 ? '#ff8a95' : '#fff');
       }
     }
   }
@@ -244,7 +247,10 @@
         if (e.who.party) {
           Sound.play({ type: 'party' });
           popup('단체손님!', W / 2, view.y - 4, '#fff27a', 38);
-        }
+        } else if (e.who.muk) {
+          Sound.play({ type: 'party' });
+          popup('먹방 손님!', W / 2, view.y - 4, '#ffb27a', 38);
+        } else if (e.who.picky) popup('노릇한 것만!', W / 2, view.y - 4, '#fff27a', 30);
         break;
       case 'serve': {
         const a = actors.get(e.id);
@@ -274,6 +280,24 @@
       case 'partygone': { // 먹은 값은 내고 화내며 간다
         const a = actors.get(e.id);
         if (a) { a.state = 'angry'; popup('실패…', W / 2, view.y - 4, '#ff8a95', 40); }
+        break;
+      }
+      case 'bite': { // 먹방: 한 접시 비울 때마다 바로 계산
+        const a = actors.get(e.id);
+        if (!a) break;
+        a.bill += e.tip;
+        pay(a);
+        popup('더 줘!', a.x, view.custY - view.custR * 1.6, '#ffb27a', 30);
+        break;
+      }
+      case 'full': {
+        const a = actors.get(e.id);
+        if (a) { a.state = 'happy'; popup('배불러~', a.x, view.custY - view.custR, '#c8ffb0', 32); }
+        break;
+      }
+      case 'snub': { // 덜 노릇한 건 쳐다보지도 않는다
+        const a = actors.get(e.id);
+        if (a && time - (a.snubbed || 0) > 1.2) { a.snubbed = time; popup('흥, 덜 익었어', a.x, view.custY, '#ffd0d0', 18); }
         break;
       }
       case 'hurt':

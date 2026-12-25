@@ -237,12 +237,12 @@
   }
 
   // "이만큼 주세요" 말풍선. bottom은 꼬리 끝 높이
-  function bubble(x, bottom, count, front, urgent) {
+  function bubble(x, bottom, count, front, urgent, gold) {
     const per = 4, br = 7.5, gap = 16;
     const rows = Math.ceil(count / per), cols = Math.min(per, count);
     const w = Math.max(30, cols * gap + 10), h = rows * gap + 8;
     const pop = front ? 1 + Math.sin(time * 7) * 0.05 : 1;
-    const fill = urgent && Math.sin(time * 16) > 0 ? '#ffc2c2' : front ? '#fff6c9' : '#fff';
+    const fill = urgent && Math.sin(time * 16) > 0 ? '#ffc2c2' : gold ? '#ffe27a' : front ? '#fff6c9' : '#fff';
     ctx.save();
     ctx.translate(x, bottom);
     ctx.scale(pop, pop);
@@ -256,8 +256,9 @@
     stroke([[-6, -7], [0, 1], [6, -7]], front ? 4 : 3);
     for (let i = 0; i < count; i++) {
       const row = Math.floor(i / per), inRow = Math.min(per, count - row * per);
-      ball((i % per - (inRow - 1) / 2) * gap, -h - 7 + 4 + gap / 2 + row * gap, br, false, true, i);
+      ball((i % per - (inRow - 1) / 2) * gap, -h - 7 + 4 + gap / 2 + row * gap, br, gold, true, i);
     }
+    if (gold) for (const side of [-1, 1]) star(side * (w / 2 + 2), -h - 4 + Math.sin(time * 6 + side) * 3, 8, '#fff27a');
     ctx.restore();
   }
 
@@ -280,6 +281,25 @@
     coin(-36, -18, 7);
     text('+' + tip.toLocaleString('ko-KR'), 8, -18, 15, '#ffd23f');
     ctx.restore();
+  }
+
+  // 까다로운 손님: 선글라스
+  function shades(x, y, r) {
+    for (const side of [-1, 1]) box(x + side * r * 0.36 - r * 0.3, y - r * 0.16, r * 0.6, r * 0.36, r * 0.14, '#2f2a35', 2.5);
+    stroke([[x - r * 0.08, y - r * 0.05], [x + r * 0.08, y - r * 0.05]], r * 0.09);
+    stroke([[x - r * 0.52, y - r * 0.08], [x - r * 0.38, y + r * 0.08]], r * 0.07, '#fff');
+  }
+
+  // 먹방 손님: 턱받이와 몇 번째 접시인지
+  function bib(x, y, r, round) {
+    ctx.beginPath();
+    ctx.moveTo(x - r * 0.62, y + r * 0.82);
+    ctx.lineTo(x + r * 0.62, y + r * 0.82);
+    ctx.lineTo(x, y + r * 1.75);
+    ctx.closePath();
+    paint('#fffdf8', 3);
+    oval(x, y + r * 1.12, r * 0.14, r * 0.14, '#ff6b6b', 0);
+    if (round > 0) text(round + '접시!', x - r * 2, y - r * 0.2, r * 0.75, '#ffd23f');
   }
 
   function patience(x, y, w, k) {
@@ -308,5 +328,5 @@
     stroke([[0, counterY], [W, counterY]], 5);
   }
 
-  window.Draw = { INK, begin, paint, oval, box, stroke, text, star, wisp, ball, cell, flame, knob, customer, bubble, partyBubble, patience, coin, background };
+  window.Draw = { INK, begin, paint, oval, box, stroke, text, star, wisp, ball, cell, flame, knob, customer, bubble, partyBubble, shades, bib, patience, coin, background };
 })();
