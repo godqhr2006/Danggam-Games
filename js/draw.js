@@ -261,9 +261,36 @@
     ctx.restore();
   }
 
+  // 단체 주문 말풍선: 몇 개인지와 팁
+  function partyBubble(x, bottom, left, tip) {
+    const w = 132, h = 50, pop = 1 + Math.sin(time * 7) * 0.05;
+    ctx.save();
+    ctx.translate(x, bottom);
+    ctx.scale(pop, pop);
+    box(-w / 2, -h - 7, w, h, 15, '#fff6c9', 4);
+    ctx.beginPath();
+    ctx.moveTo(-7, -8);
+    ctx.lineTo(0, 1);
+    ctx.lineTo(7, -8);
+    ctx.fillStyle = '#fff6c9';
+    ctx.fill();
+    stroke([[-7, -7], [0, 1], [7, -7]], 4);
+    ball(-33, -h + 12, 13, false, true, 2);
+    text('×' + left, 18, -h + 12, 24, '#fff');
+    coin(-36, -18, 7);
+    text('+' + tip.toLocaleString('ko-KR'), 8, -18, 15, '#ffd23f');
+    ctx.restore();
+  }
+
   function patience(x, y, w, k) {
     box(x - w / 2, y, w, 10, 5, '#f1e3d6', 2.5);
     if (k > 0.02) box(x - w / 2, y, w * k, 10, 5, k < 0.25 ? '#ff5d6c' : k < 0.55 ? '#ffc93c' : '#8fd9a8', 0);
+  }
+
+  function coin(x, y, r) {
+    oval(x, y, r, r, '#ffd23f', 2.5);
+    oval(x, y, r * 0.6, r * 0.6, '#ffe58a', 1.5);
+    stroke([[x, y - r * 0.3], [x, y + r * 0.3]], r * 0.18, '#c8911c');
   }
 
   function background(W, H, counterY, gas) {
@@ -281,5 +308,5 @@
     stroke([[0, counterY], [W, counterY]], 5);
   }
 
-  window.Draw = { INK, begin, paint, oval, box, stroke, text, star, wisp, ball, cell, flame, knob, customer, bubble, patience, background };
+  window.Draw = { INK, begin, paint, oval, box, stroke, text, star, wisp, ball, cell, flame, knob, customer, bubble, partyBubble, patience, coin, background };
 })();

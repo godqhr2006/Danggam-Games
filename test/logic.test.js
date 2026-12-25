@@ -10,6 +10,7 @@ const seeded = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 function quiet() {
   const g = L.createGame(seeded(1));
   g.quiet = true;
+  g.nextParty = 1e9;
   g.nextCustomer = 1e9;
   return g;
 }
@@ -44,31 +45,58 @@ function scrub(interval) {
     L.touch(g, col, row);
   };
 }
+function good(interval, sweep) {
+  const a = smart(interval), b = scrub(sweep);
+  return g => (L.party(g) ? b : a)(g);
+}
 function play(bot, seed, limit = 180) {
   const g = L.createGame(seeded(seed));
   g.maxQueue = 0;
-  while (!g.over && g.time < limit) { L.update(g, DT); bot(g); g.maxQueue = Math.max(g.maxQueue, g.queue.length); g.events.length = 0; }
+  g.reached = [0];
+  g.parties = { ok: 0, fail: 0 };
+  while (!g.over && g.time < limit) { L.update(g, DT); bot(g); g.maxQueue = Math.max(g.maxQueue, g.queue.length); for (const e of g.events) { if (e.type === 'level') g.reached.push(g.time); if (e.tip > 0) g.parties.ok++; if (e.type === 'partygone') g.parties.fail++; } g.events.length = 0; }
   return g;
 }
 
-test('부지런하면 2분은 넘기지만 영원하지는 않고, 손님 줄도 꽉 찬다', () => {
+test('목표 금액을 넘으면 레벨이 오르고 판이 넓어진다', () => {
+  const g = quiet();
+  assert.deepStrictEqual([g.lv, g.cols, g.rows], [1, 3, 3]);
+  for (const [i, lv] of L.CFG.levels.entries()) {
+    g.money = lv.goal;
+    run(g, DT);
+    assert.deepStrictEqual([g.lv, g.cols, g.rows], [i + 1, lv.cols, lv.rows]);
+  }
+});
+
+test('시간만 흘러서는 레벨이 오르지 않는다', () => {
+  const g = quiet();
+  g.time = 500;
+  run(g, 1);
+  assert.strictEqual(g.lv, 1);
+});
+
+test('잘하면 레벨 5를 넘겨 가지만, 갈수록 어려워져서 결국 끝난다', () => {
   for (const seed of [1, 7, 42, 99]) {
-    const g = play(smart(0.15), seed, 600);
-    assert.ok(g.time >= 120 && g.time < 300, `seed ${seed}: ${g.time.toFixed(0)}s`);
-    assert.strictEqual(g.maxQueue, L.CFG.maxQueue);
+    const g = play(good(0.15, 0.05), seed, 900);
+    assert.ok(g.over && g.lv >= 6 && g.parties.ok >= 4, `seed ${seed}: Lv.${g.lv} ${g.time.toFixed(0)}s`);
   }
 });
 
-test('손이 느려도 1분 넘게 한다', () => {
-  for (const seed of [1, 7, 42]) assert.ok(play(smart(0.4), seed, 600).time >= 60);
-});
-
-test('문지르기만 하면 먼저 죽고 덜 번다', () => {
+test('손이 느려도 첫 단체주문은 해내고 레벨 3은 간다', () => {
   for (const seed of [1, 7, 42]) {
-    const a = play(smart(0.15), seed, 600), b = play(scrub(0.05), seed, 600);
-    assert.ok(b.time > 60 && b.time < 130, `seed ${seed}: scrub ${b.time.toFixed(0)}s`);
-    assert.ok(b.time < a.time && b.money < a.money * 0.6, `seed ${seed}: scrub ${b.money} vs smart ${a.money}`);
+    const g = play(good(0.45, 0.14), seed, 900);
+    assert.ok(g.lv >= 3 && g.parties.ok >= 1, `seed ${seed}: Lv.${g.lv} ${g.parties.ok}`);
   }
+});
+
+test('천천히 긁으면 대량 주문은 시간이 모자란다', () => {
+  const g = quiet();
+  g.money = L.CFG.levels[4].goal;
+  run(g, DT);
+  g.nextParty = 0;
+  const bot = scrub(0.25);
+  for (let t = 0; t < 40; t += DT) { g.grace = 1; run(g, DT); bot(g); } // 타는 건 빼고 시간만 본다
+  assert.ok(g.events.some(e => e.type === 'partygone'));
 });
 
 test('방치하면 1분 안에 끝나지만 한순간에 끝나지는 않는다', () => {
@@ -126,7 +154,7 @@ test('누른 채 있어도 같은 칸은 한 번만', () => {
 test('긋는 중에 판이 넓어져도 기존 칸은 그대로', () => {
   const g = quiet(), s = {};
   L.stroke(g, s, 1.5, 1.5, 1.5, 1.5);
-  g.time = 26;
+  g.money = L.CFG.levels[1].goal;
   run(g, 0.1);
   assert.strictEqual(g.cols, 4);
   assert.strictEqual(L.cellAt(g, 1, 1).state, 'raw');
@@ -163,16 +191,19 @@ test('접시는 6개까지, 새 손님에게 먼저 나간다', () => {
   assert.ok(g.events.find(e => e.type === 'arrive').who.want > 0);
 });
 
-test('시간이 지나면 타기까지의 여유가 줄어든다', () => {
-  const burnAfter = time => {
+test('레벨이 오르면 타기까지의 여유가 줄지만 1.5초 밑으로는 안 간다', () => {
+  const burnAfter = money => {
     const g = quiet();
-    g.time = time; g.nextGas = 1e9;
+    g.money = money;
+    run(g, DT);
+    g.nextGas = 1e9;
     Object.assign(L.cellAt(g, 0, 0), { state: 'flip', t: 0 });
     let sec = 0;
     while (L.cellAt(g, 0, 0).state === 'flip') { run(g, DT); sec += DT; }
     return sec;
   };
-  assert.ok(burnAfter(100) < burnAfter(0) * 0.5);
+  const last = burnAfter(L.CFG.levels[4].goal);
+  assert.ok(last < burnAfter(0) * 0.75 && last > 1.5, `${last.toFixed(1)}s`);
 });
 
 test('노릇한 걸 받은 손님은 인내심이 돌아온다', () => {
@@ -181,4 +212,70 @@ test('노릇한 걸 받은 손님은 인내심이 돌아온다', () => {
   Object.assign(L.cellAt(g, 0, 0), { state: 'done', t: L.CFG.goldFrom + 0.1 });
   L.touch(g, 0, 0);
   assert.strictEqual(g.queue[0].patience, 5 + L.CFG.goldCheer);
+});
+
+// 레벨 3이 되고 단체손님이 막 도착한 상태
+function withParty() {
+  const g = quiet();
+  g.money = L.CFG.levels[L.CFG.partyLv - 1].goal;
+  run(g, DT);
+  g.nextParty = 0;
+  run(g, DT);
+  g.money = 0;
+  return g;
+}
+
+test('단체손님은 레벨 3부터 오고, 주문은 레벨마다 끝없이 커진다', () => {
+  const small = quiet();
+  small.nextParty = 0;
+  run(small, 1);
+  assert.strictEqual(L.party(small), null);
+  assert.strictEqual(L.party(withParty()).want, 30);
+  assert.strictEqual(L.levelAt(5).party, 100);
+  for (let lv = 5; lv < 15; lv++) {
+    assert.ok(L.levelAt(lv + 1).party > L.levelAt(lv).party);
+    assert.ok(L.levelAt(lv + 1).goal > L.levelAt(lv).goal);
+  }
+});
+
+test('단체손님 주문을 다 채우면 큰 팁', () => {
+  const g = withParty(), big = L.party(g), want = big.want;
+  big.got = want - 1;
+  Object.assign(L.cellAt(g, 0, 0), { state: 'done', t: 0 });
+  L.touch(g, 0, 0);
+  assert.strictEqual(g.money, L.CFG.price + want * L.CFG.partyTip);
+  assert.strictEqual(L.party(g), null);
+  assert.ok(g.nextParty > g.time + L.CFG.partyEvery - 1);
+});
+
+test('단체손님을 못 채우면 하트가 닳고, 기다리던 손님의 인내심은 멈춘다', () => {
+  const g = withParty();
+  g.queue.push({ id: 99, want: 3, got: 0, patience: 5, max: 20, look: 0 });
+  L.party(g).patience = 8;
+  run(g, 7);
+  assert.strictEqual(g.queue[1].patience, 5);
+  run(g, 2);
+  assert.strictEqual(L.party(g), null);
+  assert.strictEqual(g.hearts, L.CFG.hearts - 1);
+});
+
+test('노릇한 걸 줘도 단체손님의 제한 시간은 늘지 않는다', () => {
+  const g = withParty(), big = L.party(g);
+  big.patience = 5;
+  Object.assign(L.cellAt(g, 0, 0), { state: 'done', t: L.CFG.goldFrom + 0.1 });
+  L.touch(g, 0, 0);
+  assert.strictEqual(big.patience, 5);
+});
+
+test('단체손님이 있는 동안은 늦게 탄다', () => {
+  const burnAfter = g => {
+    Object.assign(L.cellAt(g, 0, 0), { state: 'flip', t: 0 });
+    let sec = 0;
+    while (L.cellAt(g, 0, 0).state === 'flip') { run(g, DT); sec += DT; }
+    return sec;
+  };
+  const plain = withParty();
+  plain.queue.shift();
+  plain.nextParty = 1e9;
+  assert.ok(burnAfter(withParty()) > burnAfter(plain) * 1.1);
 });
