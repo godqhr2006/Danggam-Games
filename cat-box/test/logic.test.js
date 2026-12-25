@@ -153,6 +153,15 @@ test('잠꾸러기는 옆에서 냥이가 나가면 깨서 미끄러진다', () 
   assert.equal(L.slide(g, 'left').length, 0);
 });
 
+test('꽉 껴서 아무도 못 들어오면 잠꾸러기가 깨고 갇힌 빈칸이 풀린다', () => {
+  const g = board(['012D4.', '123401', '234012', '340123', '401234', '012340']);
+  L.tilt(g, 'right');
+  assert.equal(ev(g, 'wake').length, 1);
+  assert.equal(ev(g, 'enter').length, 1);
+  assert.equal(show(g)[0], '501234');
+  assert.equal(g.over, true);
+});
+
 test('잠꾸러기도 같은 냥이 셋에 낄 수 있다', () => {
   const g = board(['..A0.0']);
   L.tilt(g, 'left');
@@ -230,6 +239,21 @@ test('빼낸 수로 레벨이 오르고 끝없이 어려워진다', () => {
   }
 });
 
+test('냥이 종류가 늘면 상자도 커지고, 냥이들의 이웃은 그대로다', () => {
+  for (let lv = 1; lv < 20; lv++) {
+    const a = L.levelAt(lv), b = L.levelAt(lv + 1);
+    assert.equal(b.size > a.size, b.kinds > a.kinds, '레벨 ' + (lv + 1));
+  }
+  const g = board(['00.0..', '......', '12....', '21....']);
+  g.lv = 3; g.freed = L.levelAt(4).goal - 1;
+  L.tilt(g, 'left');
+  const e = ev(g, 'grow')[0];
+  assert.deepEqual([e.from, e.size, g.size, g.grid.length], [6, 7, 7, 49]);
+  assert.deepEqual([14, 15, 21, 22].map(i => g.grid[i].kind), [1, 2, 2, 1]);
+  assert.ok(g.next.every(p => p.lane < 7));
+  assert.ok(L.tilt(g, 'right'));
+});
+
 // 화면은 이벤트만 보고 그리므로, 이벤트를 따라가면 실제 판과 같아야 한다
 test('이벤트를 그대로 재생하면 판과 일치한다', () => {
   for (let s = 1; s <= 40; s++) {
@@ -241,6 +265,7 @@ test('이벤트를 그대로 재생하면 판과 일치한다', () => {
       for (const e of g.events.splice(0)) {
         if (e.type === 'slide') e.moves.forEach(m => { assert.equal(at.get(m.id), m.from); at.set(m.id, m.to); });
         if (e.type === 'pop') { e.cats.forEach(c => { assert.equal(at.get(c.id), c.at); at.delete(c.id); }); if (e.churu) at.delete(e.churu.id); }
+        if (e.type === 'grow') at.forEach((i, id) => at.set(id, Math.floor(i / e.from) * e.size + i % e.from));
         if (e.type === 'gift') { at.set(e.id, e.at); type.set(e.id, 'churu'); }
         if (e.type === 'enter') e.cats.forEach(c => { at.set(c.id, c.at); type.set(c.id, c.cat); });
         if (e.type === 'open' || e.type === 'wake') type.set(e.id, 'cat');

@@ -5,7 +5,9 @@
   const $ = id => document.getElementById(id);
   const canvas = $('stage'), ctx = canvas.getContext('2d');
   const BEST = 'cat-box-best', SEEN = 'cat-box-help';
-  const N = Logic.CFG.size, DIRS = Logic.DIRS;
+  const DIRS = Logic.DIRS;
+  let N = Logic.levelAt(1).size;     // 화면 속 상자 한 변의 칸 수
+  const swell = { from: N, t: 1 };   // 상자가 커지는 연출 (t가 1이면 끝)
 
   let game = Logic.createGame();
   let mode = 'title'; // title | play | paused | over
@@ -67,6 +69,8 @@
   function start() {
     Sound.init();
     game = Logic.createGame();
+    N = game.size; swell.t = 1;
+    layout();
     mode = 'play';
     queue = []; wait = 0; pending = null; swipe = null; leavers = []; fx = []; parts = []; banner = null;
     shown = freed = streak = flash = 0; lv = 1; crowd = Logic.fill(game);
@@ -190,6 +194,15 @@
         spray(view.x, view.y, 60, ['#fff27a', '#ff9fb2', '#8cc4ee', '#8fd98a'], 520, true);
         buzz(80); hud();
         return 0.5;
+      case 'grow':
+        swell.from = e.from; swell.t = 0;
+        N = e.size;
+        Draw.clear();
+        layout();
+        actors.forEach(a => { a.grow = 0.3; });
+        spray(view.x, view.y, 30, ['#d9a066', '#fff0c4', '#fff27a'], 480);
+        buzz(60);
+        return 0.45;
       case 'level':
         lv = e.lv;
         banner = { lv, t: 0 };
@@ -309,6 +322,12 @@
     ctx.translate(view.x + lean.x * 9, view.y + lean.y * 9);
     ctx.rotate(lean.x * 0.035);
     ctx.scale(1 - Math.abs(lean.x) * 0.012, 1 - Math.abs(lean.y) * 0.025);
+    if (swell.t < 1) { // 커지기 직전 크기에서 시작해, 새 줄까지 보이도록 줄어든다
+      const e = 1 - Math.pow(1 - swell.t, 3), k = 1 + (N / swell.from - 1) * (1 - e) - Math.sin(swell.t * Math.PI) * 0.04;
+      ctx.translate(-view.b / 2, -view.b / 2); // 냥이들이 있던 왼쪽 위를 붙잡고
+      ctx.scale(k, k);
+      ctx.translate(view.b / 2, view.b / 2);
+    }
     Draw.carton(view.b, N, danger, Math.min(34, view.b * 0.09));
     const list = [...actors.values()];
     list.sort((a, b) => a.row - b.row);
@@ -349,6 +368,7 @@
   }
 
   function animate(dt, fast) {
+    swell.t = Math.min(1, swell.t + dt / 0.45);
     // 상자 기울기: 용수철처럼 돌아온다
     if ((lean.hold -= dt) <= 0) lean.tx = lean.ty = 0;
     for (const k of ['x', 'y']) {

@@ -91,6 +91,7 @@
     enter: () => tone(520, 0.1, { to: 260, type: 'triangle', vol: 0.12 }),
     clear: () => [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, 0.25, { type: 'square', vol: 0.09, delay: i * 0.07 })),
     bump: () => tone(190, 0.07, { to: 120, vol: 0.22 }),
+    grow: () => { noise(0.3, { freq: 700, vol: 0.5 }); tone(130, 0.4, { to: 390, type: 'triangle', vol: 0.3 }); },
     level: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, { type: 'triangle', delay: i * 0.08, vol: 0.2 })),
     over: () => { [440, 392, 330, 262].forEach((f, i) => tone(f, 0.35, { type: 'triangle', delay: 0.2 + i * 0.22 })); meow(330, 0.8, { vol: 0.3, delay: 0.1 }); },
   };

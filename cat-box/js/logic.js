@@ -4,20 +4,20 @@
 
   // 밸런스 수치는 전부 여기
   const CFG = {
-    size: 6, match: 3, start: 8,
+    match: 3, start: 8,
     score: 10, bigBonus: 10,              // 냥이 1마리 점수, 3마리를 넘길 때마다 마리당 추가 점수
     streakMax: 10, streakStep: 0.1,       // 매번 빼내면 점수가 조금씩 불어난다
     clearBonus: 1000,                     // 상자를 싹 비웠을 때
     churuGroup: 5, churuChain: 3,         // 한 번에 5마리, 또는 3연쇄면 츄르
     crowd: 0.75,                          // 이만큼 차면 위험
     // 레벨은 빼낸 냥이 수(goal)로 오른다. 5 다음은 levelAt이 계속 만든다
-    // kinds: 냥이 종류, spawn: 한 번에 들어오는 수, box: 택배 상자 확률, sleepy: 잠꾸러기 확률
+    // size: 상자 한 변의 칸 수, kinds: 냥이 종류, spawn: 한 번에 들어오는 수, box: 택배 상자 확률, sleepy: 잠꾸러기 확률
     levels: [
-      { goal: 0,   kinds: 5, spawn: 3, box: 0,    sleepy: 0 },
-      { goal: 60,  kinds: 5, spawn: 4, box: 0,    sleepy: 0 },
-      { goal: 150, kinds: 5, spawn: 4, box: 0.06, sleepy: 0 },
-      { goal: 300, kinds: 5, spawn: 4, box: 0.08, sleepy: 0.05 },
-      { goal: 480, kinds: 6, spawn: 4, box: 0.08, sleepy: 0.06 },
+      { goal: 0,   size: 6, kinds: 5, spawn: 3, box: 0,    sleepy: 0 },
+      { goal: 60,  size: 6, kinds: 5, spawn: 4, box: 0,    sleepy: 0 },
+      { goal: 150, size: 6, kinds: 5, spawn: 4, box: 0.06, sleepy: 0 },
+      { goal: 300, size: 7, kinds: 6, spawn: 4, box: 0.08, sleepy: 0.05 },
+      { goal: 480, size: 8, kinds: 7, spawn: 6, box: 0.08, sleepy: 0.06 },
     ],
   };
 
@@ -29,7 +29,7 @@
     const last = CFG.levels[n - 1], k = lv - n;
     return {
       goal: last.goal + 150 * k + 10 * k * (k - 1),
-      kinds: 7,
+      size: last.size, kinds: last.kinds,
       spawn: last.spawn + Math.floor(k / 3),
       box: Math.min(0.2, last.box + 0.015 * k),
       sleepy: Math.min(0.15, last.sleepy + 0.01 * k),
@@ -39,7 +39,7 @@
   // 칸에는 { id, type: cat | box | sleepy | churu, kind } 또는 null
   function createGame(rng = Math.random) {
     const g = {
-      rng, size: CFG.size, grid: Array(CFG.size * CFG.size).fill(null), next: [], nextId: 1,
+      rng, size: levelAt(1).size, grid: Array(levelAt(1).size ** 2).fill(null), next: [], nextId: 1,
       score: 0, freed: 0, lv: 1, streak: 0, turns: 0, over: false, events: [],
     };
     const cells = g.grid.map((_, i) => i);
@@ -218,6 +218,18 @@
       cats.push({ id: p.id, kind: p.kind, cat: p.type, at, lane: p.lane, wait: used[l]++ });
     }
     if (cats.length) g.events.push({ type: 'enter', dir, cats });
+    return cats.length;
+  }
+
+  function wakeAll(g) {
+    let n = 0;
+    g.grid.forEach((p, at) => {
+      if (!p || p.type !== 'sleepy') return;
+      p.type = 'cat';
+      g.events.push({ type: 'wake', id: p.id, at, kind: p.kind });
+      n++;
+    });
+    return n;
   }
 
   // 한 수: 미끄러지고 → 빠져나가고 → 새 냥이가 들어오고 → 또 빠져나간다
@@ -239,15 +251,31 @@
       g.score += CFG.clearBonus;
       g.events.push({ type: 'clear', gain: CFG.clearBonus });
     }
-    enter(g, dir);
+    // 아무도 못 들어올 만큼 꽉 끼면 자던 냥이가 깬다. 안 그러면 그 뒤의 빈칸이 갇혀 끝나지 않는다
+    if (!enter(g, dir) && wakeAll(g)) {
+      const more = slide(g, dir);
+      if (more.length) g.events.push({ type: 'slide', dir, moves: more });
+      chain = settle(g, dir, chain, ready);
+      enter(g, dir);
+    }
     chain = settle(g, dir, chain, ready);
     g.streak = chain ? g.streak + 1 : 0;
     while (g.freed >= levelAt(g.lv + 1).goal) g.events.push({ type: 'level', lv: ++g.lv });
+    if (levelAt(g.lv).size > g.size) grow(g, levelAt(g.lv).size);
     refill(g);
     g.events.push({ type: 'end', chain, streak: g.streak, fill: fill(g), score: g.score, freed: g.freed, lv: g.lv });
     // 빈칸이 있어도 잠꾸러기 때문에 아무 데로도 못 기울이면 끝
     if (stuck(g)) { g.over = true; g.events.push({ type: 'over' }); }
     return true;
+  }
+
+  // 상자가 커진다. 오른쪽과 아래에 빈 줄이 생기고 냥이들의 이웃 관계는 그대로다
+  function grow(g, size) {
+    const old = g.size, grid = Array(size * size).fill(null);
+    g.grid.forEach((p, i) => { grid[Math.floor(i / old) * size + i % old] = p; });
+    g.grid = grid;
+    g.size = size;
+    g.events.push({ type: 'grow', from: old, size });
   }
 
   function stuck(g) {
