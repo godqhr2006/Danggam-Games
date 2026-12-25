@@ -219,6 +219,18 @@
         c.restore();
       },
     },
+    {
+      dir: 'cactus-duel', name: '찌익! 선인장 결투', line: '몸짓을 읽고 한 수 앞서 쏴요.',
+      best: 'cactus-duel-best', unit: '점', bg: '#ffe9c4',
+      art(D, c, t, on) {
+        D.begin(c, t);
+        D.oval(150, 196, 230, 48, '#f2c489', 4, 1);
+        const q = t % 1.6, fire = !on || q < 0.5;
+        if (fire) D.jet(134, 176, 118, on ? Math.min(1, q * 8) : 1, false, t);
+        D.cactus('me', 58, 164, { act: fire ? 'shoot' : 'drink', t });
+        D.cactus('hasty', 246, 164, { act: fire ? 'guard' : 'shoot', dir: -1, hint: !fire, t });
+      },
+    },
   ];
 
   // 지워진 게임들. 로고를 5번 누르면 나온다. 칸 모양은 GAMES와 같다
