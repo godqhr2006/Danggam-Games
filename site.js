@@ -231,6 +231,19 @@
         D.cactus('hasty', 246, 164, { act: fire ? 'guard' : 'shoot', dir: -1, hint: !fire, t });
       },
     },
+    {
+      dir: 'tug-tug', name: '영차! 밀당 줄다리기', line: '확 당길 때 탁 놓으면 꽈당!',
+      best: 'tug-tug-best', unit: '점', bg: '#cfeaf7',
+      art(D, c, t, on) {
+        D.begin(c, t);
+        c.fillStyle = '#bfe3a4'; c.fillRect(-20, 112, 340, 90); D.stroke([[-20, 112], [320, 112]], 4);
+        D.oval(150, 158, 46, 13, '#8a5f3f', 3.6, 1);
+        const down = !on || t % 2.4 > 1.4, x = on ? Math.sin(t * 5) * (down ? 0 : 5) : 0;
+        D.rope(20, 284, 128, down ? 10 : 0, 150 + x, t);
+        ['squirrel', 'rabbit'].forEach((n, i) => D.animal(n, 38 + i * 50 + x, 160, { lean: down ? -0.3 : 0.1 }));
+        [0, 1].forEach(i => D.animal('raccoon', 214 + i * 50 + x, 160, { dir: -1, lean: 0.35, down, t }));
+      },
+    },
   ];
 
   // 지워진 게임들. 로고를 5번 누르면 나온다. 칸 모양은 GAMES와 같다
