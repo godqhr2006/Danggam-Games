@@ -51,6 +51,20 @@
         D.chick(252, 66 + Math.sin(t * 2 + 2) * 5, { kind: 'heavy', mood: on ? 'joy' : 'idle', rot: 0.12, flap: Math.sin(t * 20) });
       },
     },
+    {
+      dir: 'half-half', name: '싹둑! 반반 간식', line: '싸우지 않게 똑같이 싹둑!',
+      best: 'half-half-best', unit: '점', bg: '#d8f0e2',
+      art(D, c, t, on) {
+        D.begin(c, t);
+        D.friend(62, 74 - (on ? Math.abs(Math.sin(t * 8)) * 9 : 0), 'bear', { mood: on ? 'joy' : 'want', t, look: 0.8 });
+        D.friend(238, 78 - (on ? Math.abs(Math.sin(t * 8 + 1)) * 9 : 0), 'rabbit', { mood: on ? 'joy' : 'want', t, look: -0.8 });
+        D.roundBox(-10, 142, 320, 70, 4, '#f7dcae', 4);
+        const poly = Array.from({ length: 48 }, (_, i) => [Math.cos(i / 24 * Math.PI) * 112, Math.sin(i / 24 * Math.PI) * 90]);
+        const f = { kind: 'melon', poly, hole: null, berries: [], m: [0.62, 0, 0, 0.62], x: 150, y: 118, rot: -0.2 };
+        const l = { a: [10, -100], b: [-10, 100] }, gap = on ? 15 + Math.sin(t * 8) * 3 : 5 + Math.sin(t * 2) * 2;
+        for (const s of [1, -1]) D.food(f, { planes: [{ l, s }], open: true, dx: -s * gap });
+      },
+    },
   ];
 
   // 지워진 게임들. 로고를 5번 누르면 나온다. 칸 모양은 GAMES와 같다
