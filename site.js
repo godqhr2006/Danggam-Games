@@ -123,6 +123,20 @@
         ['pancake', 'cake', 'burger', 'pudding'].forEach((food, i) => D.dish(x + Math.sin(w) * i * i * 5, 78 - i * 17, { food, hue: i, gold: i === 3 && on }, w * i * 0.4));
       },
     },
+    {
+      dir: 'ghost-post', name: '둥실! 유령 택배', line: '문 그림을 보고 왼쪽, 오른쪽 휙휙!',
+      best: 'ghost-post-best', unit: '점', bg: '#d6caf5',
+      art(D, c, t, on) {
+        D.begin(c, t);
+        const mood = on ? 'joy' : 'idle', b = Math.sin(t * (on ? 6 : 2));
+        D.rule(48, 44, { key: 'color', v: 0 }, 0.62); D.rule(252, 44, { key: 'mark', v: 1 }, 0.62);
+        D.ghost(48, 128, { size: 0.95, mood, t, look: 0.6, arms: on ? 1 : 0, tint: '#ffe3ec' });
+        D.ghost(252, 128, { size: 0.95, mood, t: t + 1, look: -0.6, arms: on ? 1 : 0, tint: '#e3f4ff' });
+        D.parcel(150, 146, { color: 1, shape: 0, mark: 1 }, { size: 1.15, rot: b * 0.06 });
+        D.parcel(150 + b * 3, 84, { color: 0, shape: 1, mark: 0 }, { size: 0.95, rot: -b * 0.09 });
+        D.parcel(150 + b * 6, 34, { color: 2, shape: 2, mark: 2 }, { size: 0.72, rot: b * 0.14 });
+      },
+    },
   ];
 
   // 지워진 게임들. 로고를 5번 누르면 나온다. 칸 모양은 GAMES와 같다
