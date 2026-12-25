@@ -7,6 +7,8 @@
   const faceCanvas = $('bossFace'), faceCtx = faceCanvas.getContext('2d');
   const resultCanvas = $('resultArt'), resultCtx = resultCanvas.getContext('2d');
 
+  const SEEN = 'mochi-duel-help';
+
   let game = Logic.createGame();
   let mode = 'title'; // title | play | paused | over
   let W = 0, H = 0, u = 1, time = 0, last = 0, camX = 0, shake = 0, flash = 0, smug = 0;
@@ -26,7 +28,7 @@
 
   /* ---------- 흐름 ---------- */
   function show(name) {
-    ['notes', 'title', 'pause', 'result'].forEach(id => $(id).hidden = id !== name);
+    ['notes', 'title', 'help', 'pause', 'result'].forEach(id => $(id).hidden = id !== name);
   }
 
   function start() {
@@ -395,7 +397,39 @@
   });
   document.addEventListener('contextmenu', e => e.preventDefault());
 
-  $('startBtn').onclick = $('again').onclick = $('restart').onclick = start;
+  /* ---------- 하는 법: 게임에서 쓰는 그림 그대로 ---------- */
+  function help() {
+    Sound.init();
+    const hero = (x, y, s, action, t, mood, dir = 0) => Draw.hero(x, y, s, { action, t, dir, mood, time: 0 });
+    const PICS = {
+      slam: () => { hero(42, 106, 0.23, 'roll', 0.03, 'normal', -1); Draw.spoon(92, 108, 76, 62, 0.3); },
+      sweep: () => { hero(43, 92, 0.26, 'guard', 1, 'determined'); Draw.spoon(116, 86, 106, 76, 0.22); },
+      blob: () => {
+        hero(46, 106, 0.28, 'idle', 0, 'scared');
+        Draw.oval(80, 34, 22, 20, '#c97f3d', 4, 31);
+        Draw.oval(73, 27, 5, 3, '#ffd9a0', 0);
+      },
+      perfect: () => { Draw.oval(66, 66, 44, 44, '#aee6ff', 0); hero(66, 94, 0.4, 'guard', 0, 'determined'); },
+      thrust: () => hero(52, 77, 0.4, 'thrust', Logic.CFG.thrustTime / 2, 'determined'),
+    };
+    document.querySelectorAll('#help canvas').forEach(cv => {
+      const c = cv.getContext('2d');
+      c.clearRect(0, 0, cv.width, cv.height);
+      Draw.begin(c, 0.1);
+      PICS[cv.dataset.pic]();
+    });
+    show('help');
+    $('helpOk').focus();
+  }
+  const seen = () => { try { return !!localStorage.getItem(SEEN); } catch (e) { return false; } };
+
+  $('startBtn').onclick = () => seen() ? start() : help();
+  $('helpBtn').onclick = help;
+  $('helpOk').onclick = () => {
+    try { localStorage.setItem(SEEN, '1'); } catch (e) { /* 저장 불가 환경 */ }
+    start();
+  };
+  $('again').onclick = $('restart').onclick = start;
   $('resume').onclick = resume;
   $('notesOk').onclick = () => show('title');
   $('pauseBtn').onclick = e => { e.currentTarget.blur(); pause(); };

@@ -4,7 +4,7 @@
 
   const $ = id => document.getElementById(id);
   const canvas = $('stage'), ctx = canvas.getContext('2d');
-  const BEST = 'puppy-snack-best';
+  const BEST = 'puppy-snack-best', SEEN = 'puppy-snack-help';
   const CRUMBS = [['#d99a55', '#7a4a30'], ['#f08a72', '#ffc2b0'], ['#fff', '#ffb7c5', '#f0606e'], ['#fffaf0', '#e8d9c0']];
 
   let game = Logic.createGame();
@@ -32,7 +32,7 @@
 
   /* ---------- 흐름 ---------- */
   function show(name) {
-    ['notes', 'title', 'pause', 'result'].forEach(id => { $(id).hidden = id !== name; });
+    ['notes', 'title', 'help', 'pause', 'result'].forEach(id => { $(id).hidden = id !== name; });
     if (name === null && document.activeElement) document.activeElement.blur(); // Space가 숨은 버튼을 누르지 않게
   }
 
@@ -321,7 +321,39 @@
   }
 
   $('notesOk').onclick = title;
-  $('startBtn').onclick = $('again').onclick = $('restart').onclick = start;
+  /* ---------- 하는 법: 게임에서 쓰는 그림 그대로 ---------- */
+  function help() {
+    Sound.init();
+    const dog = (mood, puff) => Draw.dog({ mood, puff, squash: 0, chew: 1 });
+    const owner = (turned, mad) => Draw.owner({ turned, mad, hop: 0, work: false });
+    // [가운데 x, y, 배율, 그리기]
+    const PICS = {
+      eat: [211, 462, 0.5, () => dog('eat', 0.5)],
+      look: [200, 150, 0.7, () => owner(1, true)],
+      close: [200, 150, 0.7, () => owner(0.8, false)],
+      plate: [200, 602, 0.5, () => Draw.plate(0, 0.6, 0.25, 0)],
+      cat: [58, 476, 0.72, () => Draw.cat(1, 0.65, true)],
+    };
+    document.querySelectorAll('#help canvas').forEach(cv => {
+      const c = cv.getContext('2d'), [x, y, s, paint] = PICS[cv.dataset.pic];
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.clearRect(0, 0, cv.width, cv.height);
+      c.setTransform(s, 0, 0, s, 56 - x * s, 56 - y * s);
+      Draw.begin(c, 0.1);
+      paint();
+    });
+    show('help');
+    $('helpOk').focus();
+  }
+  const seen = () => { try { return !!localStorage.getItem(SEEN); } catch (e) { return false; } };
+
+  $('startBtn').onclick = () => seen() ? start() : help();
+  $('helpBtn').onclick = help;
+  $('helpOk').onclick = () => {
+    try { localStorage.setItem(SEEN, '1'); } catch (e) { /* 저장 불가 환경 */ }
+    start();
+  };
+  $('again').onclick = $('restart').onclick = start;
   $('resume').onclick = resume;
   $('pauseBtn').onclick = pause;
   $('muteBtn').onclick = e => { mute(); e.currentTarget.blur(); };

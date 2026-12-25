@@ -34,6 +34,9 @@
   .panel .big { margin-top: 18px; font-size: 20px; padding: 10px 34px; background: #ffd1dc; }
   .panel .small { margin-top: 14px; font-size: 14px; padding: 6px 16px; }
   .panel p { margin-top: 12px; font-size: 16px; line-height: 1.6; word-break: keep-all; }
+  .how { list-style: none; margin-top: 8px; text-align: left; font-size: 15px; font-weight: 800; line-height: 1.4; word-break: keep-all; }
+  .how li { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+  .how canvas { width: 56px; height: 56px; flex: none; }
   .face { display: block; width: 180px; height: 150px; margin: 0 auto; }
 </style>
 </head>
@@ -52,8 +55,9 @@
 
   <div class="screen" id="notes">
     <div class="panel">
-      <h1>패치노트 v0.0.2</h1>
-      <p>다른 게임으로 바로 갈 수 있어요.</p>
+      <h1>패치노트 v0.0.3</h1>
+      <p>처음 할 때 방법을 알려줘요.</p>
+      <p><b>v0.0.2</b><br>다른 게임으로 바로 갈 수 있어요.</p>
       <p><b>v0.0.1</b><br>강아지가 간식을 노리기 시작했어요.</p>
       <button class="big" id="notesOk">확인</button>
     </div>
@@ -66,7 +70,23 @@
       <p>꾹 누르면 냠냠,<br>돌아보기 전에 떼면 시치미!</p>
       <p id="titleBest" hidden></p>
       <button class="big" id="startBtn">시작</button><br>
+      <button class="small" id="helpBtn">하는 법</button>
       <button class="small" onclick="location.href='../index.html'">다른 게임</button>
+    </div>
+  </div>
+
+  <div class="screen" id="help" hidden>
+    <div class="panel">
+      <h1>하는 법</h1>
+      <ul class="how">
+        <li><canvas width="112" height="112" data-pic="eat"></canvas><span>꾹 누르면 냠냠! 오래 먹을수록 점수가 커져요. (스페이스도 돼요)</span></li>
+        <li><canvas width="112" height="112" data-pic="look"></canvas><span>주인이 돌아보기 전에 손을 떼요. 걸리면 하트가 줄어요.</span></li>
+        <li><canvas width="112" height="112" data-pic="close"></canvas><span>거의 다 돌아봤을 때 떼면 아슬아슬! 5번 이으면 하트 회복</span></li>
+        <li><canvas width="112" height="112" data-pic="plate"></canvas><span>접시 밑 시간이 다 되면 간식을 치워요. 하트도 줄어요.</span></li>
+        <li><canvas width="112" height="112" data-pic="cat"></canvas><span>고양이가 볼 때 계속 먹으면 주인에게 일러요!</span></li>
+      </ul>
+      <p>손을 떼야 점수가 들어와요.</p>
+      <button class="big" id="helpOk">간식 먹기!</button>
     </div>
   </div>
 
