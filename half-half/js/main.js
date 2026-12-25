@@ -378,12 +378,14 @@
     }
   }
 
+  const newKnife = () => ({ ang: Math.PI / 2, x: game.phase === 'rush' ? 240 : 150, y: BOARD.y - (game.phase === 'rush' ? 70 : 0) });
+
   // 화살표를 누르고 있으면 천천히 시작해 빨라진다 (살짝 누르면 조금만)
   function steer(dt) {
     const move = (keys.right || 0) - (keys.left || 0), turn = (keys.down || 0) - (keys.up || 0);
     if (!move && !turn) { hold = 0; return; }
     if (game.phase !== 'cut' && game.phase !== 'rush') return;
-    if (!kb) kb = { ang: Math.PI / 2, x: game.phase === 'rush' ? 240 : 150, y: BOARD.y - (game.phase === 'rush' ? 70 : 0) };
+    if (!kb) kb = newKnife();
     hold += dt;
     const k = Math.min(1, 0.2 + hold * 1.6);
     kb.ang += turn * 2.1 * k * dt;
@@ -475,7 +477,7 @@
     } else if (mode === 'play' && e.code === 'Space') {
       e.preventDefault();
       if (e.repeat || pen) return;
-      if (!kb) { if (game.phase === 'rush') { keys.right = 1; steer(0); keys.right = 0; } else return; }
+      if (!kb) { if (game.phase !== 'rush') return; kb = newKnife(); }
       act(kbLine());
     }
   });
