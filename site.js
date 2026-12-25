@@ -152,6 +152,20 @@
         D.dog(x, y - 4, { size: 0.82, t, mood: on ? 'joy' : 'idle', hop: on ? Math.abs(Math.sin(t * 11)) * 9 : 0 });
       },
     },
+    {
+      dir: 'hamster-shot', name: '빵빵! 햄스터 새총', line: '치즈를 먹을수록 볼이 빵빵해져요!',
+      best: 'hamster-shot-best', unit: '점', bg: '#cfeaf5',
+      art(D, c, t, on) {
+        D.begin(c, t);
+        const q = on ? t * 0.9 % 1 : 0.45, x = 40 + q * 220, y = 128 - Math.sin(q * Math.PI) * 62, n = Math.floor(q * 6);
+        for (let i = 0; i < 6; i++) {
+          const k = (i + 0.7) / 6;
+          if (i >= n) D.snack(['cheese', 'star', 'cheese', 'cookie', 'cheese', 'star'][i], 40 + k * 220, 128 - Math.sin(k * Math.PI) * 62, 40, Math.sin(t * 3 + i) * 0.15);
+        }
+        D.snack('star', 150, 146, 44, Math.sin(t * 3) * 0.15); D.snack('cheese', 86, 158, 36, 0.2); D.snack('cheese', 214, 158, 36, -0.2);
+        D.hamster(x, y, 24 + n * 4, { mood: n > 3 ? 'fat' : on ? 'yum' : 'fly', t, rot: (q - 0.5) * 0.6, look: 0.6 });
+      },
+    },
   ];
 
   // 지워진 게임들. 로고를 5번 누르면 나온다. 칸 모양은 GAMES와 같다

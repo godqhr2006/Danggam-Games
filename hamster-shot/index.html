@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>빵빵! 햄스터 새총</title>
+<link rel="icon" type="image/svg+xml" href="../logo.svg">
+<style>
+  :root { --ink: #5b3a32; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; overflow: hidden; touch-action: none; overscroll-behavior: none; }
+  body { font-family: "Jua", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color: var(--ink); background: #cfeaf5; }
+  canvas#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  button { font: inherit; font-weight: 800; color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 18px 14px 20px 15px; box-shadow: 0 5px 0 var(--ink); cursor: pointer; }
+  button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+
+  .hud { position: fixed; top: max(8px, env(safe-area-inset-top)); left: 8px; right: 8px; display: flex; gap: 8px; align-items: center; pointer-events: none; }
+  .card { background: #fffdf8; border: 3px solid var(--ink); border-radius: 16px 12px 18px 13px; padding: 6px 10px; font-size: 18px; font-weight: 900; white-space: nowrap; }
+  #scoreCard { margin-right: auto; min-width: 116px; padding: 3px 10px 5px; font-size: 16px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+  #lv { color: #e8602f; }
+  #score { display: inline-block; }
+  #lives { padding: 4px 8px; color: #f08a24; letter-spacing: 0; }
+  #lives i { font-style: normal; color: #e6d8cc; }
+  #lives.hit { animation: bump .3s ease-out; }
+  .goal { height: 7px; border: 2px solid var(--ink); border-radius: 5px; background: #f1e3d6; overflow: hidden; }
+  .goal i { display: block; height: 100%; width: 0; background: #ffc93c; }
+  .hud button { width: 40px; height: 40px; font-size: 17px; pointer-events: auto; }
+
+  .screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(91, 58, 50, .25); }
+  .panel { width: min(400px, 100%); max-height: 100%; overflow: auto; text-align: center; background: #fffdf8; border: 4px solid var(--ink); border-radius: 28px 22px 30px 24px; padding: 22px 20px 26px; box-shadow: 0 8px 0 rgba(91, 58, 50, .35); }
+  h1 { font-size: 30px; line-height: 1.3; word-break: keep-all; }
+  .panel .big { margin-top: 18px; font-size: 20px; padding: 10px 34px; background: #ffd1dc; }
+  .panel p { margin-top: 12px; font-size: 16px; line-height: 1.6; word-break: keep-all; }
+  #logo, #resultArt { width: 200px; height: 100px; }
+  .panel .small { margin-top: 14px; font-size: 14px; padding: 6px 16px; }
+  .how { list-style: none; margin-top: 8px; text-align: left; font-size: 15px; font-weight: 800; line-height: 1.4; word-break: keep-all; }
+  .how li { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+  .how canvas { width: 56px; height: 56px; flex: none; }
+  #score.bump { animation: bump .2s ease-out; }
+  @keyframes bump { 40% { transform: scale(1.18); background: #fff0a8; } }
+</style>
+</head>
+<body>
+  <canvas id="stage" aria-label="새총으로 햄스터를 날리는 간식 창고"></canvas>
+
+  <div class="hud" id="hud" hidden>
+    <div class="card" id="scoreCard">
+      <div><b id="lv">Lv.1</b> <span id="score">0점</span></div>
+      <div class="goal" aria-hidden="true"><i id="goalBar"></i></div>
+    </div>
+    <div class="card" id="lives" aria-label="남은 별치즈"></div>
+    <button id="pauseBtn" aria-label="일시정지">⏸</button>
+    <button id="muteBtn" aria-label="음소거">🔊</button>
+  </div>
+
+  <div class="screen" id="notes">
+    <div class="panel">
+      <h1>패치노트 v0.0.1</h1>
+      <p>햄스터를 새총으로 날려 치즈를 먹여요!<br>많이 먹으면 볼이 빵빵해져요.</p>
+      <button class="big" id="notesOk">확인</button>
+    </div>
+  </div>
+
+  <div class="screen" id="title" hidden>
+    <div class="panel">
+      <canvas id="logo" width="400" height="200"></canvas>
+      <h1>빵빵! 햄스터 새총</h1>
+      <button class="big" id="startBtn">시작</button><br>
+      <button class="small" id="helpBtn">하는 법</button>
+      <button class="small" onclick="location.href='../index.html'">다른 게임</button>
+    </div>
+  </div>
+
+  <div class="screen" id="help" hidden>
+    <div class="panel">
+      <h1>하는 법</h1>
+      <ul class="how">
+        <li><canvas width="112" height="112" data-pic="pull"></canvas><span>뒤로 당겼다 놓으면 슝! (← → 방향, ↑ ↓ 세기, 스페이스 발사)</span></li>
+        <li><canvas width="112" height="112" data-pic="goal"></canvas><span>별치즈를 다 먹으면 다음 레벨! 남은 새총은 점수가 돼요.</span></li>
+        <li><canvas width="112" height="112" data-pic="big"></canvas><span>한 번에 7개를 먹으면 빵빵! 뭐든 부수며 날아가요.</span></li>
+        <li><canvas width="112" height="112" data-pic="bed"></canvas><span>움직이는 방석에 떨어지면 새총이 하나 돌아와요.</span></li>
+      </ul>
+      <p>쿠키는 안 깨지고 젤리는 세게 튕겨요. 고추는 앗 뜨거! 새총을 다 쓰면 끝!</p>
+      <button class="big" id="helpOk">시작!</button>
+    </div>
+  </div>
+
+  <div class="screen" id="pause" hidden>
+    <div class="panel">
+      <h1>일시정지</h1>
+      <button class="big" id="resume">계속하기</button><br>
+      <button class="big" id="restart">처음부터</button><br>
+      <button class="small" id="pauseHelp">하는 법</button>
+      <button class="small" onclick="location.href='../index.html'">다른 게임</button>
+    </div>
+  </div>
+
+  <div class="screen" id="result" hidden>
+    <div class="panel">
+      <canvas id="resultArt" width="400" height="200"></canvas>
+      <h1 id="resultScore"></h1>
+      <p id="resultLv"></p>
+      <p id="resultBest"></p>
+      <button class="big" id="again">다시 하기</button><br>
+      <button class="small" id="resultHelp">하는 법</button>
+      <button class="small" onclick="location.href='../index.html'">다른 게임</button>
+    </div>
+  </div>
+
+  <script src="js/logic.js"></script>
+  <script src="js/draw.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
