@@ -15,10 +15,10 @@
     padding: max(28px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   }
   h1 {
-    width: fit-content; margin: 0 auto 30px; padding: 20px 34px 12px; text-align: center; font-size: clamp(19px, 5vw, 24px); line-height: 1.2; font-weight: 900;
-    background: #fffdf8; border: 4px solid var(--ink); border-radius: 28px 22px 30px 24px; box-shadow: 0 7px 0 var(--ink); transform: rotate(-2deg);
+    width: fit-content; margin: 0 auto 30px; padding: 24px;
+    background: #fff; border: 4px solid var(--ink); border-radius: 24px; box-shadow: 0 7px 0 var(--ink);
   }
-  h1 svg { display: block; width: clamp(170px, 48vw, 230px); margin-bottom: 12px; fill: var(--ink); }
+  h1 svg { display: block; width: clamp(180px, 50vw, 240px); fill: #000; }
   #games { list-style: none; display: grid; gap: 26px 22px; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); max-width: 980px; margin: 0 auto; }
   #games a {
     display: block; height: 100%; overflow: hidden; color: inherit; text-decoration: none; background: #fffdf8; border: 4px solid var(--ink);
@@ -39,7 +39,7 @@
 </style>
 </head>
 <body>
-  <h1><svg viewBox="229 456 674 216" aria-hidden="true"><path d="M229 456H488V513H292V615H492V672H229ZM638 456H903V672H840V513H638Z"/></svg>당감 게임즈</h1>
+  <h1><svg viewBox="229 456 674 216" role="img" aria-label="당감 게임즈"><path d="M229 456H488V513H292V615H492V672H229ZM638 456H903V672H840V513H638Z"/></svg></h1>
   <ul id="games"></ul>
   <script src="site.js"></script>
 </body>
