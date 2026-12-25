@@ -206,6 +206,19 @@
         if (front) rope();
       },
     },
+    {
+      dir: 'cup-chick', name: '쉿! 컵 속 병아리', line: '고양이가 눈 감은 틈에 컵을 바꿔요.',
+      best: 'cup-chick-best', unit: '점', bg: '#ffe6c7',
+      art(D, c, t, on) {
+        D.begin(c, t);
+        const shut = !on || t % 2 > 1;
+        c.save(); c.translate(150, 62); c.scale(0.86, 0.86); D.cat('cheese', 0, 0, { eye: shut ? 'shut' : 'open', look: [on ? Math.sin(t * 3) * 120 : 0, 90], t }); c.restore();
+        c.fillStyle = '#e9bd8a'; c.fillRect(-20, 116, 340, 90); D.stroke([[-20, 116], [320, 116]], 4);
+        c.save(); c.scale(0.86, 0.86);
+        [74, 174, 274].forEach((x, i) => D.cup(x, 160, { id: i, chick: i === 1 }, { t }));
+        c.restore();
+      },
+    },
   ];
 
   // 지워진 게임들. 로고를 5번 누르면 나온다. 칸 모양은 GAMES와 같다
