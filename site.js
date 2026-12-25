@@ -192,6 +192,20 @@
         for (let i = 0; i < 6; i++) D.pic('acorn', 262 + [-18, 0, 18, -9, 9, 0][i], 156 - [0, 0, 0, 16, 16, 32][i], 0.72);
       },
     },
+    {
+      dir: 'jump-rope', name: '폴짝! 다 같이 줄넘기', line: '다 같이 뜬 순간에 줄을 휙!',
+      best: 'jump-rope-best', unit: '점', bg: '#cfeaf7',
+      art(D, c, t, on) {
+        D.begin(c, t);
+        D.oval(150, 172, 170, 40, '#efd9a8', 4, 1);
+        const q = on ? t * 1.1 % 1 : 0.5, up = Math.sin(q * Math.PI), a = on ? Math.PI * 2 * q : Math.PI, front = a <= Math.PI + 0.01;
+        const rope = () => D.rope(42, 258, 118, 14, 172, a);
+        if (!front) rope();
+        D.pic('cat', 24, 142, 1); D.pic('dog', 276, 142, 1);
+        ['frog', 'bear', 'rabbit'].forEach((k, i) => D.jumper(k, 94 + i * 56, 164, up * [52, 32, 44][i], { ok: up > 0.5 }));
+        if (front) rope();
+      },
+    },
   ];
 
   // 지워진 게임들. 로고를 5번 누르면 나온다. 칸 모양은 GAMES와 같다
