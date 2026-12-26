@@ -320,6 +320,10 @@
     },
   ];
 
+  // 크레딧(credits.js)도 같은 목록을 쓴다. 거기에는 카드 목록이 없으니 여기서 끝낸다
+  window.DANGGAM = { GAMES, GONE };
+  if (!document.getElementById('games')) return;
+
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const attic = document.getElementById('attic');
 
