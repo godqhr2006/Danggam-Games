@@ -13,7 +13,7 @@ test('누르면 끌어오고 놓으면 끌려간다', () => { const a = pit('hol
 test('당기면 힘이 빠지고 놓으면 찬다', () => { const g = pit('hold', 99); run(g, 1); const p = g.power; assert.ok(p < 1); L.hold(g, false); run(g, 0.3); assert.ok(g.power > p); });
 test('힘이 바닥나면 한동안 헉헉댄다', () => { const g = pit('hold', 99); run(g, 1 / CFG.drain + 0.1); assert.ok(g.pant); assert.equal(has(g, 'pant'), 1); L.hold(g, false); run(g, 1); assert.ok(!g.pant); });
 test('영차 순간에 놓으면 상대가 넘어진다', () => { const g = pit('breath', 0.1); run(g, 0.15); assert.equal(g.foe, 'heave'); L.hold(g, false); assert.equal(g.foe, 'fall'); assert.equal(g.trips, 1); assert.ok(g.events.find(e => e.type === 'trip').perfect); });
-test('조금 먼저 놓아도 넘어진다', () => { const g = pit('breath', 0.15); L.hold(g, false); run(g, 0.2); assert.equal(g.foe, 'fall'); assert.ok(!g.events.find(e => e.type === 'trip').perfect); });
+test('조금 먼저 놓아도 넘어진다', () => { const g = pit('breath', 0.1); L.hold(g, false); run(g, 0.15); assert.equal(g.foe, 'fall'); assert.ok(!g.events.find(e => e.type === 'trip').perfect); const b = pit('breath', 0.17); L.hold(b, false); run(b, 0.2); assert.equal(b.trips, 0); });
 test('너무 일찍 놓거나 늦게 놓으면 끌려간다', () => {
   const a = pit('breath', 0.4); L.hold(a, false); run(a, 0.7); assert.equal(a.trips, 0); assert.equal(has(a, 'dragged'), 1);
   const b = pit('breath', 0.05); run(b, 0.05 + CFG.late + 0.05); L.hold(b, false); assert.equal(b.trips, 0); assert.ok(b.rope < 0); assert.equal(b.combo, 0);
@@ -28,5 +28,10 @@ test('하트가 없으면 한 번만 끝난다', () => { const g = L.createGame(
 test('숨 들이쉬기 뒤에 영차가 오고, 속임수는 나중에만 나온다', () => {
   for (const lv of [1, 12]) { const g = L.createGame(seeded(5)); g.lv = lv; g.phase = 'play'; let last = ''; for (let i = 0; i < 120 * 200; i++) { g.rope = 0; g.t = 0; L.step(g, DT); for (const e of g.events.splice(0)) { if (e.type === 'heave') assert.equal(last, 'breath'); if (['heave', 'breath', 'fake'].includes(e.type)) { last = e.type; g['n' + e.type] = (g['n' + e.type] || 0) + 1; } } } assert.ok(g.nheave > 20); if (lv === 1) assert.ok(!g.nfake); else assert.ok(g.nfake > 5 && g.nfake < g.nheave); }
 });
-test('갈수록 빠르고 세지만 놓을 틈은 남는다', () => { assert.ok(L.forceAt(9) > L.forceAt(1)); assert.ok(L.speedAt(9) < 1); const [a, b] = L.winAt(99); assert.ok(a + b >= 0.24); assert.ok(0.42 * L.speedAt(99) > 0.25); });
+test('갈수록 빠르고 세지만 놓을 틈은 남는다', () => { assert.ok(L.forceAt(9) > L.forceAt(1)); assert.ok(L.speedAt(9) < 1); const [a, b] = L.winAt(99); assert.ok(a + b >= 0.18 - 1e-9); assert.ok(0.42 * L.speedAt(99) > 0.25); });
+test('상대를 안 보고 톡톡 누르기만 해서는 첫 팀도 이기기 어렵다', () => {
+  let won = 0;
+  for (let s = 1; s <= 20; s++) { const g = L.createGame(seeded(s * 31)); while (!g.over && g.lv === 1 && g.time < 200) { L.hold(g, g.time % 0.8 < 0.48); L.step(g, DT); } if (g.lv > 1) won++; }
+  assert.ok(won <= 10, won + '/20');
+});
 test('다섯 번째마다 대장 곰', () => { const g = L.createGame(seeded(3)); for (let lv = 1; lv < 21; lv++) { g.lv = lv; L.meet(g); assert.equal(g.kind === 'bear', lv % 5 === 0); } });

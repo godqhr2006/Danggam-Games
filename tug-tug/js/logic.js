@@ -7,11 +7,11 @@
     w: 480, h: 640, lives: 3, intro: 1.4, end: 1.5,
     pull: 0.2, tired: 0.35,            // 당기는 힘, 지쳤을 때 남는 비율
     drain: 0.24, rest: 0.55, pant: 0.3, // 1초에 빠지는 힘, 쉬면 차는 힘, 바닥나면 이만큼 찰 때까지 헉헉
-    force: 0.14, forceUp: 0.016, forceMax: 0.5, // 상대가 버티는 힘
+    force: 0.165, forceUp: 0.018, forceMax: 0.5, // 상대가 버티는 힘
     heave: 0.85, slack: 0.4,          // 영차 때 끌려가는 빠르기, 놓고 있으면 끌려가는 비율(영차 때)
-    early: 0.2, late: 0.2, windowDown: 0.007, windowMin: 0.12, // 영차 순간 앞뒤로 놓아야 하는 틈
-    perfect: 0.07, fall: 1.5, fallPull: 1.9, // 넘어져 있는 시간, 그동안 당기는 배수
-    fakeAt: 4, fake: 0.08, fakeUp: 0.03, fakeMax: 0.35,
+    early: 0.14, late: 0.15, windowDown: 0.007, windowMin: 0.09, // 영차 순간 앞뒤로 놓아야 하는 틈
+    perfect: 0.07, fall: 1.5, fallPull: 1.6, // 넘어져 있는 시간, 그동안 당기는 배수
+    fakeAt: 3, fake: 0.12, fakeUp: 0.03, fakeMax: 0.35,
     points: { trip: 50, perfect: 40, win: 150, clean: 2 }, comboMax: 10, healEvery: 3,
   };
   // [버티는 시간], 숨 들이쉬기, 영차 시간, 지친 시간, 힘
