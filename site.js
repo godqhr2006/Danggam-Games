@@ -2,11 +2,12 @@
 (function () {
   'use strict';
 
-  // dir: 폴더, best: 최고 기록 localStorage 키(없으면 생략), unit: 기록 단위
+  // dir: 폴더, tags: 해시태그 3개(# 없이. 장르나 조작을 앞에), best: 최고 기록 localStorage 키(없으면 생략), unit: 기록 단위
   // art(D, c, t, on): 300 × 190 그림. D는 그 게임 js/draw.js의 Draw, on은 카드를 가리키는 중
   const GAMES = [
     {
       dir: 'takoyaki', name: '뒤집어! 타코야끼', line: '타기 전에 뒤집고, 반짝일 때 꺼내요.',
+      tags: ['요리', '타이밍', '손님맞이'],
       best: 'takoyaki-best', unit: '원', bg: '#ffd9a0',
       art(D, c, t, on) {
         D.begin(c, t);
@@ -18,6 +19,7 @@
     },
     {
       dir: 'mochi-duel', name: '말랑이 vs 왕푸딩', line: '구르고, 막고, 이쑤시개로 콕!',
+      tags: ['액션', '보스전', '피하기'],
       bg: '#ffe7b8',
       art(D, c, t, on) {
         D.begin(c, t);
@@ -27,6 +29,7 @@
     },
     {
       dir: 'cat-box', name: '기울여! 냥이 상자', line: '상자를 기울여 같은 냥이 셋을 붙여요.',
+      tags: ['퍼즐', '짝맞추기', '고양이'],
       best: 'cat-box-best', unit: '점', bg: '#cdeedd',
       art(D, c, t, on, scale) {
         D.begin(c, t, scale);
@@ -40,6 +43,7 @@
     },
     {
       dir: 'chick-rescue', name: '병아리 소방대', line: '이불로 통통 튕겨서 둥지까지!',
+      tags: ['액션', '받아내기', '병아리'],
       best: 'chick-rescue-best', unit: '점', bg: '#cfeaf8',
       art(D, c, t, on) {
         D.begin(c, t);
@@ -53,6 +57,7 @@
     },
     {
       dir: 'half-half', name: '싹둑! 반반 간식', line: '싸우지 않게 똑같이 싹둑!',
+      tags: ['자르기', '눈대중', '간식'],
       best: 'half-half-best', unit: '점', bg: '#d8f0e2',
       art(D, c, t, on) {
         D.begin(c, t);
@@ -67,6 +72,7 @@
     },
     {
       dir: 'monkey-swing', name: '대롱대롱 원숭이', line: '아기들을 꼬리에 줄줄이 매달고 휙!',
+      tags: ['액션', '타이밍', '원숭이'],
       best: 'monkey-swing-best', unit: '점', bg: '#c9eef7',
       art(D, c, t, on) {
         D.begin(c, t);
@@ -83,6 +89,7 @@
     },
     {
       dir: 'train-home', name: '칙칙폭폭! 집에 가자', line: '갈림길을 철컥! 모두 제집으로.',
+      tags: ['순발력', '길바꾸기', '기차'],
       best: 'train-home-best', unit: '점', bg: '#cdeaa9',
       art(D, c, t, on) {
         D.begin(c, t);
@@ -96,6 +103,7 @@
     },
     {
       dir: 'snail-shield', name: '빙글! 달팽이 방패', line: '날아온 도토리를 되돌려 주자!',
+      tags: ['액션', '막기', '반격'],
       best: 'snail-shield-best', unit: '점', bg: '#d6edc0',
       art(D, c, t, on) {
         D.begin(c, t);
@@ -112,6 +120,7 @@
     },
     {
       dir: 'plate-bear', name: '아슬아슬! 접시 곰', line: '높이높이 쌓아서 안 쏟고 나르기.',
+      tags: ['균형잡기', '배달', '곰'],
       best: 'plate-bear-best', unit: '점', bg: '#ffe2bd',
       art(D, c, t, on) {
         D.begin(c, t);
@@ -125,6 +134,7 @@
     },
     {
       dir: 'ghost-post', name: '둥실! 유령 택배', line: '문 그림을 보고 왼쪽, 오른쪽 휙휙!',
+      tags: ['순발력', '분류하기', '유령'],
       best: 'ghost-post-best', unit: '점', bg: '#d6caf5',
       art(D, c, t, on) {
         D.begin(c, t);
@@ -139,6 +149,7 @@
     },
     {
       dir: 'flower-walk', name: '총총! 꽃길 산책', line: '모든 칸을 한 번씩만 밟아 꽃피우기.',
+      tags: ['퍼즐', '한붓그리기', '강아지'],
       best: 'flower-walk-best', unit: '점', bg: '#c3e59a',
       art(D, c, t, on) {
         D.begin(c, t);
@@ -154,6 +165,7 @@
     },
     {
       dir: 'octo-drum', name: '둥둥! 문어 드럼', line: '박자에 맞춰 둥둥! 친구들을 불러요.',
+      tags: ['리듬', '음악', '문어'],
       best: 'octo-drum-best', unit: '점', bg: '#a5dff2',
       art(D, c, t, on) {
         D.begin(c, t);
@@ -165,6 +177,7 @@
     },
     {
       dir: 'acorn-guard', name: '살금살금! 도토리 도둑', line: '친구를 합쳐서 도토리를 지켜요.',
+      tags: ['디펜스', '합치기', '뽑기'],
       best: 'acorn-guard-best', unit: '점', bg: '#b9dc9a',
       art(D, c, t, on) {
         D.begin(c, t);
@@ -180,6 +193,7 @@
     },
     {
       dir: 'jump-rope', name: '폴짝! 다 같이 줄넘기', line: '다 같이 뜬 순간에 줄을 휙!',
+      tags: ['타이밍', '박자', '줄넘기'],
       best: 'jump-rope-best', unit: '점', bg: '#cfeaf7',
       art(D, c, t, on) {
         D.begin(c, t);
@@ -194,6 +208,7 @@
     },
     {
       dir: 'cactus-duel', name: '찌익! 선인장 결투', line: '몸짓을 읽고 한 수 앞서 쏴요.',
+      tags: ['수읽기', '결투', '물총'],
       best: 'cactus-duel-best', unit: '점', bg: '#ffe9c4',
       art(D, c, t, on) {
         D.begin(c, t);
@@ -206,6 +221,7 @@
     },
     {
       dir: 'tug-tug', name: '영차! 밀당 줄다리기', line: '확 당길 때 탁 놓으면 꽈당!',
+      tags: ['타이밍', '밀당', '줄다리기'],
       best: 'tug-tug-best', unit: '점', bg: '#cfeaf7',
       art(D, c, t, on) {
         D.begin(c, t);
@@ -219,6 +235,7 @@
     },
     {
       dir: 'penguin-huddle', name: '오들오들! 펭귄 허들', line: '추운 펭귄을 안쪽으로 옮겨 줘요.',
+      tags: ['퍼즐', '자리바꾸기', '펭귄'],
       best: 'penguin-huddle-best', unit: '점', bg: '#c9dcf2',
       art(D, c, t, on) {
         D.begin(c, t);
@@ -230,6 +247,7 @@
     },
     {
       dir: 'dream-sheep', name: '스르륵! 꿈나라 양', line: '쓱 그리면 스르륵, 하품은 줄줄이!',
+      tags: ['그리기', '순발력', '힐링'],
       best: 'dream-sheep-best', unit: '점', bg: '#bdbcec',
       art(D, c, t, on, scale) {
         D.begin(c, t, scale);
@@ -240,12 +258,29 @@
         else { D.bubble(50, 74, ['V']); D.bubble(262, 84, ['Z', 'h']); }
       },
     },
+    {
+      dir: 'band-shotgun', name: '철컥! 밴드 샷건', line: '우리 멤버는 피하고 불량 관객만 빵!',
+      tags: ['슈팅', '순발력', '밴드'],
+      best: 'band-shotgun-best', unit: '점', bg: '#d9cdf2',
+      art(D, c, t, on) {
+        D.begin(c, t);
+        c.fillStyle = '#efc797'; c.fillRect(-20, 128, 340, 80); D.stroke([[-20, 128], [320, 128]], 4);
+        const q = on ? t * 1.3 % 1 : 0, gone = on && q > 0.25, k = (q - 0.25) / 0.75;
+        D.fan(44, 62, 1, { t }); D.fan(112, 54, 0, { t: t + 1 });
+        c.save(); if (gone) { c.translate(196 + k * 90, 58 - k * 170); c.rotate(k * 7); D.fan(0, 0, 4, { stuck: true, face: 'dizzy' }); } else D.fan(196, 58, 4, { kind: 'boo', heat: 0.6, t }); c.restore();
+        D.member('vocal', 258, 118, { act: on ? 'go' : 'home', t });
+        const a = Math.atan2(58 - 146, 196 - 128);
+        if (on && !gone) D.plunger(150 + q * 180, 118 - q * 230, a, 0.8);
+        D.bunny(116, 134, a, { load: gone ? 1 : 2, kick: gone ? Math.max(0, 1 - k * 4) : 0, t });
+      },
+    },
   ];
 
   // 지워진 게임들. 로고를 5번 누르면 나온다. 칸 모양은 GAMES와 같다
   const GONE = [
     {
       dir: 'puppy-snack', name: '시치미 뚝! 강아지', line: '주인이 안 볼 때만 몰래 냠냠.',
+      tags: ['눈치', '타이밍', '강아지'],
       best: 'puppy-snack-best', unit: '점', bg: '#d5e6fb',
       art(D, c, t, on) {
         D.begin(c, t);
@@ -256,6 +291,7 @@
     },
     {
       dir: 'hamster-shot', name: '빵빵! 햄스터 새총', line: '치즈를 먹을수록 볼이 빵빵해져요!',
+      tags: ['새총', '조준', '햄스터'],
       best: 'hamster-shot-best', unit: '점', bg: '#cfeaf5',
       art(D, c, t, on) {
         D.begin(c, t);
@@ -270,6 +306,7 @@
     },
     {
       dir: 'cup-chick', name: '쉿! 컵 속 병아리', line: '고양이가 눈 감은 틈에 컵을 바꿔요.',
+      tags: ['눈치', '속이기', '병아리'],
       best: 'cup-chick-best', unit: '점', bg: '#ffe6c7',
       art(D, c, t, on) {
         D.begin(c, t);
@@ -302,6 +339,8 @@
     const info = make('div', link, 'info');
     make('h2', info, '', game.name);
     make('p', info, '', game.line);
+    const tags = make('div', info, 'tags');
+    game.tags.forEach(tag => make('span', tags, '', '#' + tag));
     const best = make('span', info, 'best');
     best.hidden = true;
     return { game, link, canvas, best, draw: null, seen: true, on: false };
