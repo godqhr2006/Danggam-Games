@@ -7,6 +7,7 @@
     w: 480, h: 640, floor: 474, left: 44, right: 436, // 곰이 다니는 바닥과 양 끝
     lives: 3,
     speed: 250, accel: 900, brake: 640, follow: 3.4,  // 손가락과의 거리에 비례해 걷는다
+    tiptoe: 100,                                      // 키보드로 살금살금 걸을 때. 고양이가 깨는 빠르기(cat.quiet)보다 느리다
     kitchen: 92, load: 0.42, loadSpeed: 110, max: 15, // 주방 앞(x가 이보다 작으면)에서 접시가 얹히는 간격
     tables: [188, 296, 404], near: 40, serve: 0.14, serveSpeed: 130,
     dish: 17, tray: 106,                              // 접시 하나 높이, 바닥에서 쟁반까지
@@ -41,7 +42,7 @@
 
   function createGame(rng = Math.random) {
     const g = {
-      rng, time: 0, t: 0, phase: 'ready', lv: 1, x: 240, v: 0, dir: 0, to: null, // dir: 방향키, to: 손가락 자리
+      rng, time: 0, t: 0, phase: 'ready', lv: 1, x: 240, v: 0, dir: 0, slow: false, to: null, // dir: 방향키, slow: 살금살금 키, to: 손가락 자리
       stack: [], lean: 0, turn: 0, peak: 0, loadT: 0, serveT: 0, nextId: 1,
       guests: [null, null, null], left: 0, seatT: 0, cat: null, catT: 0, wind: null, windT: 0, slips: 0,
       score: 0, combo: 0, bestCombo: 0, served: 0, tallest: 0, broken: 0, lives: CFG.lives, over: false, events: [],
@@ -118,7 +119,7 @@
 
   /* ---------- 걷기와 기울기 ---------- */
   function walk(g, dt) {
-    let want = g.dir * CFG.speed;
+    let want = g.dir * (g.slow ? CFG.tiptoe : CFG.speed);
     if (!g.dir && g.to !== null) want = Math.max(-CFG.speed, Math.min(CFG.speed, (g.to - g.x) * CFG.follow));
     // 끝에서는 미리 천천히
     const room = want > 0 ? CFG.right - g.x : g.x - CFG.left, cap = Math.sqrt(Math.max(0, 2 * 420 * room));

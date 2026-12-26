@@ -82,6 +82,17 @@ test('자는 고양이는 살금살금 지나면 안 깬다', () => {
   }
 });
 
+test('키보드도 살금살금 키를 누르면 고양이를 깨우지 않고 지나간다', () => {
+  for (const slow of [true, false]) for (const [x, dir] of [[140, 1], [340, -1]]) {
+    const g = room(4, x); g.cat = { x: 242, t: 1, awake: false, dir: 1 }; g.dir = dir; g.slow = slow;
+    go(g, 3, q => dir > 0 ? q.x > 320 : q.x < 160);
+    assert.ok(dir > 0 ? g.x > 320 : g.x < 160); assert.equal(has(g, 'trip'), !slow); if (slow) assert.ok(!has(g, 'crash'));
+  }
+  const h = room(4, 110); h.cat = { x: 242, t: 1, awake: false, dir: 1 }; h.dir = 1;
+  go(h, 3, q => q.x > 150); h.slow = true; go(h, 2); // 뛰다가 앞에서 늦춰도 된다
+  assert.ok(!has(h, 'trip') && h.x > 280);
+});
+
 test('선풍기는 예고하고 나서 분다', () => {
   const g = room(4); g.wind = { dir: 1, t: 0 };
   go(g, CFG.wind.warn - 0.05); assert.ok(Math.abs(g.lean) < 0.001);

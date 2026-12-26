@@ -14,7 +14,7 @@
 
   let fx = [], parts = [], falls = [], flies = [], banner = null;
   let freeze = 0, shake = 0, squash = 0, cheer = 0, ouch = 0, busy = 0, walkT = 0, held = false;
-  const keys = { l: false, r: false }, hops = [0, 0, 0];
+  const keys = { l: false, r: false, s: false }, hops = [0, 0, 0];
 
   const readBest = () => { try { return +localStorage.getItem(BEST) || 0; } catch (e) { return 0; } };
   const writeBest = v => { try { localStorage.setItem(BEST, v); } catch (e) { /* 저장 불가 환경 */ } };
@@ -40,7 +40,7 @@
     game = Logic.createGame();
     fx = []; parts = []; falls = []; flies = []; banner = null;
     freeze = shake = squash = cheer = ouch = busy = 0;
-    keys.l = keys.r = held = false;
+    keys.l = keys.r = keys.s = held = false;
   }
 
   function start() {
@@ -235,7 +235,7 @@
       const d = Logic.plan(game, 5).x - game.x, v = game.cat && Math.abs(game.cat.x - game.x) < 75 ? 100 : 170;
       game.to = game.x + clamp(d * 3, -v, v) / CFG.follow;
       game.lives = CFG.lives;
-    } else game.dir = (keys.r ? 1 : 0) - (keys.l ? 1 : 0);
+    } else { game.dir = (keys.r ? 1 : 0) - (keys.l ? 1 : 0); game.slow = keys.s; }
     Logic.step(game, dt);
     game.events.splice(0).forEach(handle);
     if (!demo) hud();
@@ -268,17 +268,17 @@
   canvas.addEventListener('pointerup', drop);
   canvas.addEventListener('pointercancel', drop);
   document.addEventListener('contextmenu', e => e.preventDefault());
-  const LEFT = ['ArrowLeft', 'KeyA'], RIGHT = ['ArrowRight', 'KeyD'];
+  const LEFT = ['ArrowLeft', 'KeyA'], RIGHT = ['ArrowRight', 'KeyD'], SLOW = ['ArrowDown', 'KeyS'];
   window.addEventListener('keydown', e => {
     if (e.repeat) return;
     if (e.code === 'Escape' || e.code === 'KeyP') {
       if (mode === 'play') pause(); else if (mode === 'paused') resume();
-    } else if (LEFT.includes(e.code)) keys.l = true; else if (RIGHT.includes(e.code)) keys.r = true;
+    } else if (LEFT.includes(e.code)) keys.l = true; else if (RIGHT.includes(e.code)) keys.r = true; else if (SLOW.includes(e.code)) keys.s = true;
     else return;
     if (mode === 'play') e.preventDefault();
   });
-  window.addEventListener('keyup', e => { if (LEFT.includes(e.code)) keys.l = false; if (RIGHT.includes(e.code)) keys.r = false; });
-  window.addEventListener('blur', () => { keys.l = keys.r = held = false; game.to = null; });
+  window.addEventListener('keyup', e => { if (LEFT.includes(e.code)) keys.l = false; if (RIGHT.includes(e.code)) keys.r = false; if (SLOW.includes(e.code)) keys.s = false; });
+  window.addEventListener('blur', () => { keys.l = keys.r = keys.s = held = false; game.to = null; });
 
   /* ---------- 타이틀·설명 그림: 게임에서 쓰는 그림 그대로 ---------- */
   function sketch(cv, fn) {
