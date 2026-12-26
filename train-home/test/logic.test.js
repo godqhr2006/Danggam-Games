@@ -160,6 +160,21 @@ test('레벨을 마치면 철길이 자라고 다음 레벨이 시작된다', ()
   assert.equal(g.events.filter(e => e.type === 'clear' && e.clean).length, 2);
 });
 
+test('새 집이 생기면 그 친구가 첫 손님으로 온다', () => {
+  for (let s = 1; s <= 10; s++) {
+    const g = L.createGame(seeded(s * 3)), first = {}, last = CFG.levels.length;
+    for (let i = 0; i < 60 * 500 && g.lv <= last; i++) {
+      solve(g); L.step(g, 1 / 60); g.events.length = 0;
+      if (!first[g.lv] && g.phase === 'play' && g.cars.length) first[g.lv] = { home: g.cars[0].home, type: g.cars[0].type };
+    }
+    for (let lv = 2; lv <= last; lv++) {
+      const n = L.levelAt(lv).houses;
+      if (n > L.levelAt(lv - 1).houses) assert.deepEqual(first[lv], { home: n - 1, type: 'plain' }, `seed ${s} 레벨 ${lv}`);
+    }
+    assert.equal(g.fresh.length, 0);
+  }
+});
+
 test('실수 없이 마치면 하트가 돌아온다', () => {
   const g = L.createGame(seeded(8));
   g.lives = 2;

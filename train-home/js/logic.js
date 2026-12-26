@@ -129,7 +129,7 @@
   function createGame(rng = Math.random) {
     const g = {
       rng, time: 0, t: 0, phase: 'play', lv: 1, map: {}, houses: [], start: null, pool: [], cars: [], nextId: 1,
-      left: 0, wait: 0.8, line: null, swaps: 0, moving: null, slips: 0,
+      left: 0, wait: 0.8, line: null, fresh: [], swaps: 0, moving: null, slips: 0,
       score: 0, combo: 0, bestCombo: 0, sent: 0, lives: CFG.lives, over: false, events: [],
     };
     build(g);
@@ -196,6 +196,11 @@
       newCar(g, g.line.mixed ? pick(g, g.houses.map((_, i) => i)) : g.line.home, 'plain', room);
       g.left--;
       if (--g.line.n > 0) g.wait = 0; else { g.line = null; g.wait = lv.gap; }
+      return;
+    }
+    if (g.fresh.length) { // 새로 이사 온 친구가 먼저 한 번씩, 얼굴이 보이는 보통 기차로 온다
+      newCar(g, g.fresh.shift(), 'plain');
+      g.left--; g.wait = lv.gap;
       return;
     }
     const home = Math.floor(g.rng() * g.houses.length);
@@ -304,7 +309,7 @@
       if (g.t < CFG.clear) return;
       g.lv++; g.phase = 'grow'; g.t = 0;
       const before = g.houses.length;
-      while (g.houses.length < levelAt(g.lv).houses && growOne(g)) { /* 새 집 */ }
+      while (g.houses.length < levelAt(g.lv).houses && growOne(g)) g.fresh.push(g.houses.length - 1);
       g.events.push({ type: 'level', lv: g.lv, grew: g.houses.length > before });
       return;
     }
