@@ -193,19 +193,6 @@
       },
     },
     {
-      dir: 'cup-chick', name: '쉿! 컵 속 병아리', line: '고양이가 눈 감은 틈에 컵을 바꿔요.',
-      best: 'cup-chick-best', unit: '점', bg: '#ffe6c7',
-      art(D, c, t, on) {
-        D.begin(c, t);
-        const shut = !on || t % 2 > 1;
-        c.save(); c.translate(150, 62); c.scale(0.86, 0.86); D.cat('cheese', 0, 0, { eye: shut ? 'shut' : 'open', look: [on ? Math.sin(t * 3) * 120 : 0, 90], t }); c.restore();
-        c.fillStyle = '#e9bd8a'; c.fillRect(-20, 116, 340, 90); D.stroke([[-20, 116], [320, 116]], 4);
-        c.save(); c.scale(0.86, 0.86);
-        [74, 174, 274].forEach((x, i) => D.cup(x, 160, { id: i, chick: i === 1 }, { t }));
-        c.restore();
-      },
-    },
-    {
       dir: 'cactus-duel', name: '찌익! 선인장 결투', line: '몸짓을 읽고 한 수 앞서 쏴요.',
       best: 'cactus-duel-best', unit: '점', bg: '#ffe9c4',
       art(D, c, t, on) {
@@ -279,6 +266,19 @@
         }
         D.snack('star', 150, 146, 44, Math.sin(t * 3) * 0.15); D.snack('cheese', 86, 158, 36, 0.2); D.snack('cheese', 214, 158, 36, -0.2);
         D.hamster(x, y, 24 + n * 4, { mood: n > 3 ? 'fat' : on ? 'yum' : 'fly', t, rot: (q - 0.5) * 0.6, look: 0.6 });
+      },
+    },
+    {
+      dir: 'cup-chick', name: '쉿! 컵 속 병아리', line: '고양이가 눈 감은 틈에 컵을 바꿔요.',
+      best: 'cup-chick-best', unit: '점', bg: '#ffe6c7',
+      art(D, c, t, on) {
+        D.begin(c, t);
+        const shut = !on || t % 2 > 1;
+        c.save(); c.translate(150, 62); c.scale(0.86, 0.86); D.cat('cheese', 0, 0, { eye: shut ? 'shut' : 'open', look: [on ? Math.sin(t * 3) * 120 : 0, 90], t }); c.restore();
+        c.fillStyle = '#e9bd8a'; c.fillRect(-20, 116, 340, 90); D.stroke([[-20, 116], [320, 116]], 4);
+        c.save(); c.scale(0.86, 0.86);
+        [74, 174, 274].forEach((x, i) => D.cup(x, 160, { id: i, chick: i === 1 }, { t }));
+        c.restore();
       },
     },
   ];
