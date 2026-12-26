@@ -5,7 +5,7 @@
   // 밸런스 수치는 전부 여기. 거리는 칸, 시간은 초
   const CFG = {
     w: 480, h: 640, cols: 6, rows: 8, cell: 72, ox: 24, oy: 50, // 화면에서 철길 판이 놓이는 자리
-    lives: 5, space: 0.78,          // 앞차와의 최소 거리
+    lives: 5, space: 0.78, spaceMixed: 1.1, // 앞차와의 최소 거리, 갈 곳이 섞인 줄은 길을 바꿀 틈을 더 준다
     clear: 0.9, grow: 1.9, move: 1.7, // 레벨 끝 여운, 철길이 자라는 시간, 이사하는 시간
     reveal: 2.2,                    // 상자가 열리는 곳(갈림길에 닿기 전 남은 거리)
     nap: 1.7, express: 1.75,        // 조는 시간, 급행의 빠르기
@@ -95,11 +95,13 @@
     measure(g);
     return true;
   }
-  // 터널에서 몇 칸째인지, 갈림길 번호
+  // 터널에서 몇 칸째인지, 갈림길 번호. 한 번 붙은 번호는 바뀌지 않고, 새 갈림길은 다음 번호를 받는다
   function measure(g) {
     const go = (c, depth) => { c.depth = depth; for (const d of c.outs) go(g.map[id(c.x + DIR[d][0], c.y + DIR[d][1])], depth + 1); };
     go(g.start, 0);
-    junctions(g).sort((a, b) => a.y - b.y || a.x - b.x).forEach((c, i) => { c.no = i + 1; });
+    const all = junctions(g);
+    let no = Math.max(0, ...all.map(c => c.no || 0));
+    all.forEach(c => { if (!c.no) c.no = ++no; });
   }
 
   function build(g) {
@@ -175,8 +177,8 @@
     return c.outs.findIndex(d => has(g.map[id(c.x + DIR[d][0], c.y + DIR[d][1])]));
   }
 
-  function newCar(g, home, type) {
-    const c = { id: g.nextId++, home, type, at: id(g.start.x, g.start.y), k: -0.55, out: null, way: 0, open: type !== 'box', nap: 0, napAt: 0, done: false };
+  function newCar(g, home, type, room = CFG.space) { // room: 앞차와 띄울 거리
+    const c = { id: g.nextId++, home, type, at: id(g.start.x, g.start.y), k: -0.55, out: null, way: 0, open: type !== 'box', nap: 0, napAt: 0, done: false, room };
     c.dist = c.k;
     c.speed = type === 'express' ? CFG.express : 1;
     if (type === 'nap') c.napAt = 2 + g.rng() * 2;
@@ -188,9 +190,10 @@
   function spawn(g, dt) {
     if (g.left <= 0 || (g.wait -= dt) > 0) return;
     const lv = levelAt(g.lv);
-    if (g.cars.some(c => c.dist < CFG.space - 0.55)) { g.wait = 0.05; return; } // 앞차가 아직 터널 앞
+    const room = g.line && g.line.mixed ? CFG.spaceMixed : CFG.space;
+    if (g.cars.some(c => c.dist < room - 0.55)) { g.wait = 0.05; return; } // 앞차가 아직 터널 앞
     if (g.line) {
-      newCar(g, g.line.mixed ? pick(g, g.houses.map((_, i) => i)) : g.line.home, 'plain');
+      newCar(g, g.line.mixed ? pick(g, g.houses.map((_, i) => i)) : g.line.home, 'plain', room);
       g.left--;
       if (--g.line.n > 0) g.wait = 0; else { g.line = null; g.wait = lv.gap; }
       return;
@@ -218,7 +221,7 @@
     for (const o of g.cars) {
       if (o === c || o.dist <= c.dist) continue;
       const here = g.map[c.at], next = c.out === null ? null : id(here.x + DIR[c.out][0], here.y + DIR[c.out][1]);
-      if ((o.at === c.at && (o.out === c.out || c.out === null || c.k < 0.3)) || o.at === next) go = Math.min(go, Math.max(0, o.dist - c.dist - CFG.space));
+      if ((o.at === c.at && (o.out === c.out || c.out === null || c.k < 0.3)) || o.at === next) go = Math.min(go, Math.max(0, o.dist - c.dist - (c.room || CFG.space)));
     }
     if (c.napAt && c.dist + go >= c.napAt && c.k > 0.2 && g.map[c.at].outs.length < 2) { c.napAt = 0; c.nap = CFG.nap; g.events.push({ type: 'nap', id: c.id }); return; }
     c.k += go; c.dist += go;

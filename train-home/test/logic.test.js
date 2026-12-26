@@ -40,6 +40,18 @@ test('자라도 있던 길과 집은 그대로다', () => {
   before.forEach(([x, y, way, house]) => { const c = g.map[L.id(x, y)]; assert.equal(c.way, way); assert.equal(c.house, house); });
 });
 
+test('철길이 자라도 갈림길 번호는 바뀌지 않고, 새 갈림길은 다음 번호를 받는다', () => {
+  for (let s = 1; s <= 40; s++) {
+    const g = L.createGame(seeded(s * 7));
+    while (g.houses.length < 8) {
+      const old = L.junctions(g).map(c => [c, c.no]);
+      assert.ok(L.growOne(g));
+      old.forEach(([c, no]) => assert.equal(c.no, no));
+      assert.equal(L.junctions(g).find(c => !old.some(o => o[0] === c)).no, old.length + 1);
+    }
+  }
+});
+
 test('길 그림은 칸과 칸 사이에서 끊기지 않는다', () => {
   const g = grown(3, 8);
   for (const c of L.cells(g)) for (const d of c.outs) {
@@ -78,6 +90,17 @@ test('줄지어 와도 사이에 바꾸면 갈라져서 간다', () => {
     if (types(g).filter(t => t === 'home').length === 2) ok++;
   }
   assert.equal(ok, 20);
+});
+
+test('갈 곳이 섞인 줄은 같은 곳에 가는 줄보다 띄엄띄엄 온다', () => {
+  for (const mixed of [true, false]) {
+    const g = L.createGame(seeded(5)), want = mixed ? CFG.spaceMixed : CFG.space;
+    g.line = { n: 3, home: 0, mixed }; g.left = 3; g.wait = 0;
+    go(g, 5, q => q.cars.length === 3);
+    const d = g.cars.map(c => c.dist);
+    assert.equal(d.length, 3);
+    [d[0] - d[1], d[1] - d[2]].forEach(v => assert.ok(v >= want - 0.01 && v < want + 0.06, `${mixed}: ${v}`));
+  }
 });
 
 test('앞차를 앞지르거나 겹치지 않는다', () => {
