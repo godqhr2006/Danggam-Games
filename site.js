@@ -153,20 +153,6 @@
       },
     },
     {
-      dir: 'hamster-shot', name: '빵빵! 햄스터 새총', line: '치즈를 먹을수록 볼이 빵빵해져요!',
-      best: 'hamster-shot-best', unit: '점', bg: '#cfeaf5',
-      art(D, c, t, on) {
-        D.begin(c, t);
-        const q = on ? t * 0.9 % 1 : 0.45, x = 40 + q * 220, y = 128 - Math.sin(q * Math.PI) * 62, n = Math.floor(q * 6);
-        for (let i = 0; i < 6; i++) {
-          const k = (i + 0.7) / 6;
-          if (i >= n) D.snack(['cheese', 'star', 'cheese', 'cookie', 'cheese', 'star'][i], 40 + k * 220, 128 - Math.sin(k * Math.PI) * 62, 40, Math.sin(t * 3 + i) * 0.15);
-        }
-        D.snack('star', 150, 146, 44, Math.sin(t * 3) * 0.15); D.snack('cheese', 86, 158, 36, 0.2); D.snack('cheese', 214, 158, 36, -0.2);
-        D.hamster(x, y, 24 + n * 4, { mood: n > 3 ? 'fat' : on ? 'yum' : 'fly', t, rot: (q - 0.5) * 0.6, look: 0.6 });
-      },
-    },
-    {
       dir: 'octo-drum', name: '둥둥! 문어 드럼', line: '박자에 맞춰 둥둥! 친구들을 불러요.',
       best: 'octo-drum-best', unit: '점', bg: '#a5dff2',
       art(D, c, t, on) {
@@ -279,6 +265,20 @@
         c.scale(0.92, 0.92);
         c.translate(-37, -343);
         D.dog({ mood: on ? 'eat' : 'innocent', puff: on ? 0.5 : 0, squash: 0, chew: t * 16 });
+      },
+    },
+    {
+      dir: 'hamster-shot', name: '빵빵! 햄스터 새총', line: '치즈를 먹을수록 볼이 빵빵해져요!',
+      best: 'hamster-shot-best', unit: '점', bg: '#cfeaf5',
+      art(D, c, t, on) {
+        D.begin(c, t);
+        const q = on ? t * 0.9 % 1 : 0.45, x = 40 + q * 220, y = 128 - Math.sin(q * Math.PI) * 62, n = Math.floor(q * 6);
+        for (let i = 0; i < 6; i++) {
+          const k = (i + 0.7) / 6;
+          if (i >= n) D.snack(['cheese', 'star', 'cheese', 'cookie', 'cheese', 'star'][i], 40 + k * 220, 128 - Math.sin(k * Math.PI) * 62, 40, Math.sin(t * 3 + i) * 0.15);
+        }
+        D.snack('star', 150, 146, 44, Math.sin(t * 3) * 0.15); D.snack('cheese', 86, 158, 36, 0.2); D.snack('cheese', 214, 158, 36, -0.2);
+        D.hamster(x, y, 24 + n * 4, { mood: n > 3 ? 'fat' : on ? 'yum' : 'fly', t, rot: (q - 0.5) * 0.6, look: 0.6 });
       },
     },
   ];
