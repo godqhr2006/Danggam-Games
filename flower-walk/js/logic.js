@@ -5,9 +5,9 @@
   // 밸런스 수치는 전부 여기. 시간은 초
   const CFG = {
     w: 480, h: 640,
-    sun: 60,                       // 해가 떠 있는 시간. 정원을 다 피우면 조금 돌아온다
+    sun: 45,                       // 해가 떠 있는 시간. 정원을 다 피우면 조금 돌아온다
     enter: 0.55, clear: 1.25,      // 정원이 들어오는 시간, 다 핀 뒤 여운 (이 동안 해는 멈춘다)
-    rate: 1.0, rateMin: 0.42, rateDown: 0.94, // 한 칸마다 돌려받는 시간. 레벨마다 줄어든다
+    rate: 1.0, rateDown: 0.94,     // 한 칸마다 돌려받는 시간. 레벨마다 끝없이 줄어든다
     hint: 15,                      // 한 정원에서 이만큼 헤매면 나비가 길을 알려 준다
     sets: 3,                       // 한 레벨의 정원 수
     points: 5, star: 30, fast: 0.65, fastPoints: 40, multMax: 6,
@@ -31,7 +31,7 @@
     if (k <= 0) return CFG.levels[lv - 1];
     return { w: 6, h: 7, len: Math.min(35, 29 + Math.floor(k / 2)), ease: 0, mix: Math.min(4, 2 + Math.floor(k / 3)) };
   }
-  const rateAt = lv => Math.max(CFG.rateMin, CFG.rate * Math.pow(CFG.rateDown, lv - 1));
+  const rateAt = lv => CFG.rate * Math.pow(CFG.rateDown, lv - 1);
 
   const beside = (b, c, d) => {
     const x = c % b.w + DIRS[d][0], y = Math.floor(c / b.w) + DIRS[d][1];

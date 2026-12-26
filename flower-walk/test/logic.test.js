@@ -122,12 +122,22 @@ test('정원 셋마다 레벨이 오른다', () => {
   assert.equal(g.lv, 2); assert.equal(g.stars, 3);
 });
 
-test('돌려받는 시간은 레벨마다 줄되 바닥이 있다', () => {
-  for (let lv = 2; lv < 60; lv++) assert.ok(L.rateAt(lv) <= L.rateAt(lv - 1) && L.rateAt(lv) >= CFG.rateMin);
+test('돌려받는 시간은 레벨마다 끝없이 줄어든다', () => {
+  for (let lv = 2; lv < 60; lv++) assert.ok(L.rateAt(lv) < L.rateAt(lv - 1) && L.rateAt(lv) > 0);
 });
 
 test('정원을 만드는 데 오래 걸리지 않는다', () => {
   const ts = []; for (let i = 0; i < 80; i++) { const t = process.hrtime.bigint(); L.makeGarden(1 + i % 20, seeded(i + 9)); ts.push(Number(process.hrtime.bigint() - t) / 1e6); }
   ts.sort((a, b) => a - b); if (process.env.SHOW) console.log('만들기 ms 가운데', ts[40], '최대', ts[79]);
   assert.ok(ts[40] < 15);
+});
+
+test('길을 다 아는 사람이 쉬지 않고 걸어도 언젠가는 해가 진다', () => {
+  const g = L.createGame(seeded(6));
+  let next = 0;
+  while (!g.over && g.lv < 60) {
+    if (g.phase === 'play' && g.time >= next) { next = g.time + 0.2; L.step(g, L.guide(g).c); }
+    L.tick(g, 1 / 30); g.events.length = 0;
+  }
+  assert.ok(g.over && g.lv > 15, '레벨 ' + g.lv);
 });
