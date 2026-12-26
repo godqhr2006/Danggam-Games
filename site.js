@@ -255,6 +255,18 @@
         c.save(); c.translate(8, -234); D.cloud(Math.PI, false, 1, t); c.restore();
       },
     },
+    {
+      dir: 'dream-sheep', name: '스르륵! 꿈나라 양', line: '쓱 그리면 스르륵, 하품은 줄줄이!',
+      best: 'dream-sheep-best', unit: '점', bg: '#bdbcec',
+      art(D, c, t, on, scale) {
+        D.begin(c, t, scale);
+        D.dot(150, 112, 104, '#d3d2f6', 80); D.dot(150, 116, 70, '#fff1cf', 54);
+        D.bed(150, 122, { t }); D.sheep(210, 106, { t, cast: on ? 0.5 + Math.sin(t * 8) * 0.5 : 0, color: '#ffd24a', mood: on ? 'joy' : 'idle' });
+        D.friend(50, 128, 'bunny', { t, mood: on ? 'yawn' : 'loud' }); D.friend(264, 140, 'raccoon', { t, id: 2, mood: on ? 'yawn' : 'loud', size: 0.95 });
+        if (on) for (const [x, y, m] of [[50, 62, 'V'], [264, 76, 'Z']]) D.mark(m, x, y + Math.sin(t * 6 + x) * 4, 13);
+        else { D.bubble(50, 74, ['V']); D.bubble(262, 84, ['Z', 'h']); }
+      },
+    },
   ];
 
   // 지워진 게임들. 로고를 5번 누르면 나온다. 칸 모양은 GAMES와 같다
