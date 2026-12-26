@@ -259,7 +259,7 @@
       },
     },
     {
-      dir: 'band-shotgun', name: '철컥! 밴드 샷건', line: '우리 멤버는 피하고 불량 관객만 빵!',
+      dir: 'band-shotgun', name: '탕탕탕! 건전한 공연문화', line: '우리 멤버는 피하고 불량 관객만 빵!',
       tags: ['슈팅', '순발력', '밴드'],
       best: 'band-shotgun-best', unit: '점', bg: '#d9cdf2',
       art(D, c, t, on) {
